@@ -31,6 +31,7 @@
 - **Ordering**: 各テスト可能な層を実装してから、その層のテストを書いて実行する。
 - テストの種類: 各クレートの `tests/` に統合テスト(core 36、runtime 16、cli 27、converter 2 のファイル。`tests/` の直下の `.rs` の数)。単体テストは各モジュールの `mod tests` と、`crates/cli/src/tests/`(12 ファイル)、`crates/converter/src/tests/`(4 ファイル)(どちらも `mod.rs` と補助を含むすべての `.rs` の数)。`#[test]` は合計 1,472(`grep -rE '^\s*#\[test\]' crates --include='*.rs'` の行の数)。
 - 流れのテストは偽の `Runtime`/`Sink`/`Env`/`Signals` を注入する。実バイナリのテストは `conductor` とテスト専用の補助バイナリを動かす。非機能のテスト(`nfr_*.rs`、`*_perf.rs`)、網羅のテスト(`ALL` 配列)、参照出力との一致(`graph_layout_oracle.rs`)、文書との一致(`src/tests/docs.rs`、`msrv_consistency.rs`)、デモのテスト(`unix_demo.rs`、`windows_demo.rs`)を含む。テスト名は日本語。
+- 単体テストの置き場所: core と runtime は、ファイルの末尾の `#[cfg(test)] mod tests` に置き、`mod tests` を必ずファイルの最後の項目にする(runtime の `nfr_source.rs` は最初の `#[cfg(test)]` より前を本番のコードとして検査する)。テスト専用の項目は `mod tests` の中か、`test_support`(core)に置く。cli と converter は、公開を絞ったクレートの中の項目を直接確かめるため、`src/tests/` に置く(例外は cli の `panic_hook.rs` の `mod tests`)。
 - テストの都合で本番のコードを曲げない。テスト専用の引数・`pub`・関数を本番に残さず、流れのテストは公開の入口と差し替え口で書く(インタビュー Q6)。
 - 行カバレッジ 80% を下限とする。CI の `coverage` ジョブが `cargo llvm-cov --fail-under-lines 80` で強制する(テスト専用の補助バイナリは除外)。
 - 主な開発環境の OS は macOS で、テストはローカルの macOS で実行する。他の OS のテストは GitHub Actions の CI(`test`: ubuntu、macos、windows)で確認する。マージ前に CI を通す(インタビュー Q3)。
@@ -57,7 +58,7 @@
 ## Code Style
 
 - フォーマッタは `rustfmt`(`cargo fmt --all -- --check`)、リンタは `clippy`(`cargo clippy --workspace --all-targets --locked -- -D warnings`)を使う。CI の `lint` で失敗したらマージをブロックする。
-- 設定ファイル(`rustfmt.toml`、`clippy.toml`)は無く、既定を使う。lint の抑止(`#[allow]`)は `platform/unix.rs` の `unsafe_code` の 1 つだけ。必要になったら設定をリポジトリのルートに置く。
+- 設定ファイル(`rustfmt.toml`、`clippy.toml`)は無く、既定を使う。本番のコードの lint の抑止(`#[allow]`)は `platform/unix.rs` の `unsafe_code` の 1 つだけ。統合テストの補助の共通モジュール 6 つ(`tests/common/` など)は、各テストのファイルが一部の補助を使わないため、`#![allow(dead_code)]` を持つ。必要になったら設定をリポジトリのルートに置く。
 - 命名は Rust 標準(関数・変数は snake_case、型は PascalCase、定数は SCREAMING_SNAKE_CASE)。プロジェクト独自の命名規則は設けない。
 - ドキュメントコメントとテスト名は日本語で書く。ドキュメントコメントは規則の番号(BR/NFR/FR)に対応させる。
 - 依存は `Cargo.lock` を追跡し、CI は常に `--locked`。C のコンパイルを要する依存と `-sys` クレート(`linux-raw-sys`・`windows-sys` を除く)を持たない(CI の `build-check` が検査)。
