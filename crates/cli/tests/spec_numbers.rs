@@ -589,6 +589,158 @@ fn check_error_kinds(c: &mut Checker, kind: usize, expected: u32, heading: &str,
 }
 
 // ---------------------------------------------------------------------------
+// 誤りの種類(#13〜#18)とコマンド(#19)の決まった場所と全体の探し(v0.10.5 の BR5.1〜BR5.3)
+// ---------------------------------------------------------------------------
+
+/// 決まった場所の取り方。
+enum Place {
+    /// 語: `prefix` のすぐ後ろの数(数の後ろは `unit`)。
+    After(&'static str, &'static str),
+    /// 語: 「N<unit>」の N(数と `unit` の間は空白 1 つ。`unit` は空白を含めずに書く)。
+    Before(&'static str),
+    /// 行: `heading` で始まる見出しの後ろの、最初の表の本体の行の数。
+    TableAfter(&'static str),
+    /// 語と行: `prefix` のすぐ後ろの数(数の後ろは `unit`)と、その行の後ろの最初の表の本体の行の数。
+    AfterWithTable(&'static str, &'static str),
+}
+
+/// 決まった場所(仕様書の相対のパスと取り方)を、すべて必ず見る。無ければ失敗にする(BR5.1)。
+fn check_places(c: &mut Checker, places: &[(String, Place)], expected: u32) {
+    let docs = spec_docs();
+    for (rel, place) in places {
+        let doc = doc_named(&docs, rel);
+        match *place {
+            Place::After(prefix, unit) => {
+                let what = format!("{prefix}N{unit}");
+                let pred = |l: &str| first_number_after_prefix(l, prefix, unit).is_some();
+                for idx in c.anchors(doc, &what, pred) {
+                    let n = first_number_after_prefix(&doc.lines[idx], prefix, unit);
+                    c.value(doc, idx, n, expected);
+                }
+            }
+            Place::Before(unit) => {
+                let what = format!("N {unit}");
+                let pred = |l: &str| first_number_before_unit(l, unit).is_some();
+                for idx in c.anchors(doc, &what, pred) {
+                    let n = first_number_before_unit(&doc.lines[idx], unit);
+                    c.value(doc, idx, n, expected);
+                }
+            }
+            Place::TableAfter(heading) => {
+                for idx in c.anchors(doc, heading, |l| l.starts_with(heading)) {
+                    c.value(doc, idx, table_rows_after(&doc.lines, idx), expected);
+                }
+            }
+            Place::AfterWithTable(prefix, unit) => {
+                let what = format!("{prefix}N{unit}");
+                let pred = |l: &str| first_number_after_prefix(l, prefix, unit).is_some();
+                for idx in c.anchors(doc, &what, pred) {
+                    let n = first_number_after_prefix(&doc.lines[idx], prefix, unit);
+                    c.value(doc, idx, n, expected);
+                    c.value(doc, idx, table_rows_after(&doc.lines, idx), expected);
+                }
+            }
+        }
+    }
+}
+
+/// 仕様書の相対のパス(`dir` と、章のファイル名)。
+fn spec(dir: &str, file: &str) -> String {
+    format!("{dir}/{file}")
+}
+
+const KIND_USAGE: usize = 0;
+const KIND_STATE: usize = 1;
+const KIND_CONVERSION: usize = 2;
+const KIND_COMMAND: usize = 3;
+const KIND_CREATE: usize = 4;
+const KIND_MISMATCH: usize = 5;
+
+/// 誤りの種類(#13〜#18)の全体の探しの手がかり。識別子と、日本語の名前。
+/// 「シグナル 4 種」「`SignalError`(1 種)」のような別の数は、手がかりの語を含まないので当たらない。
+const ERROR_GROUP_CLUES: [Clue; 12] = [
+    Clue {
+        word: "UsageErrorKind",
+        kind: KIND_USAGE,
+    },
+    Clue {
+        word: "使い方の誤り",
+        kind: KIND_USAGE,
+    },
+    Clue {
+        word: "StateErrorKind",
+        kind: KIND_STATE,
+    },
+    Clue {
+        word: "ステートの誤り",
+        kind: KIND_STATE,
+    },
+    Clue {
+        word: "ConversionErrorKind",
+        kind: KIND_CONVERSION,
+    },
+    Clue {
+        word: "変換の誤り",
+        kind: KIND_CONVERSION,
+    },
+    Clue {
+        word: "CommandErrorKind",
+        kind: KIND_COMMAND,
+    },
+    Clue {
+        word: "`command` の誤り",
+        kind: KIND_COMMAND,
+    },
+    Clue {
+        word: "CreateError",
+        kind: KIND_CREATE,
+    },
+    Clue {
+        word: "ファイルの作成の誤り",
+        kind: KIND_CREATE,
+    },
+    Clue {
+        word: "MismatchKind",
+        kind: KIND_MISMATCH,
+    },
+    Clue {
+        word: "食い違い",
+        kind: KIND_MISMATCH,
+    },
+];
+
+/// 誤りの種類の全体の探し。版の注記のある行は除く。1 件も当たらなければ失敗にする(BR5.1)。
+fn search_error_group(c: &mut Checker, kind: usize, expected: u32) {
+    for doc in &spec_docs() {
+        for (idx, line) in doc.lines.iter().enumerate() {
+            if has_version_note(line) {
+                continue;
+            }
+            for (k, n) in bound_numbers(line, &ERROR_GROUP_CLUES, "種") {
+                if k == kind {
+                    c.hit(doc, idx, format!("{n} 種"), format!("{expected} 種"));
+                }
+            }
+        }
+    }
+}
+
+/// `crates/cli/src/types.rs` の `pub const ALL: [CommandKind; N]` の N。
+fn command_kind_all_len() -> u32 {
+    let rel = "crates/cli/src/types.rs";
+    let prefix = "pub const ALL: [CommandKind; ";
+    let doc = read_doc(rel);
+    let Some(n) = doc
+        .lines
+        .iter()
+        .find_map(|l| first_number_after_prefix(l.trim(), prefix, "]"))
+    else {
+        panic!("{rel} に `{prefix}N]` が無い(実装の値を取れない)");
+    };
+    n
+}
+
+// ---------------------------------------------------------------------------
 // 数ごとのテスト
 // ---------------------------------------------------------------------------
 
@@ -941,4 +1093,188 @@ fn デモの場面の数は_仕様書と実装で一致する() {
         }
     }
     c.finish_with_search();
+}
+
+const ERRORS_DOC: &str = "10-errors-and-exit-codes.md";
+const OUTPUT_DOC: &str = "08-output-and-i18n.md";
+
+#[test]
+fn 使い方の誤りの種類の数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("使い方の誤りの種類");
+    let header = "pub enum UsageErrorKind {";
+    let expected = enum_variants("crates/cli/src/types.rs", header).len() as u32;
+    let places = [
+        (
+            spec(R, ERRORS_DOC),
+            Place::After("`UsageErrorKind`(", " 種"),
+        ),
+        (
+            spec(R, OUTPUT_DOC),
+            Place::TableAfter("### 4.2 使い方の誤り"),
+        ),
+        (spec(L, ERRORS_DOC), Place::Before("種: `UnknownCommand`")),
+        (
+            spec(L, OUTPUT_DOC),
+            Place::TableAfter("### 4.2 使い方の誤り"),
+        ),
+    ];
+    check_places(&mut c, &places, expected);
+    search_error_group(&mut c, KIND_USAGE, expected);
+    c.finish_with_search();
+}
+
+#[test]
+fn ステートの誤りの種類の数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("ステートの誤りの種類");
+    let header = "pub enum StateErrorKind {";
+    let expected = enum_variants(RUNTIME_ERROR_SRC, header).len() as u32;
+    let places = [
+        (
+            spec(R, ERRORS_DOC),
+            Place::After("`StateErrorKind`(", " 種"),
+        ),
+        (
+            spec(R, OUTPUT_DOC),
+            Place::TableAfter("### 4.5 ステートの誤り"),
+        ),
+        (
+            spec(L, ERRORS_DOC),
+            Place::After("ステートの誤り(終了コード 65): ", " 種"),
+        ),
+        (
+            spec(L, OUTPUT_DOC),
+            Place::TableAfter("### 4.5 ステートの誤り"),
+        ),
+    ];
+    check_places(&mut c, &places, expected);
+    search_error_group(&mut c, KIND_STATE, expected);
+    c.finish_with_search();
+}
+
+#[test]
+fn 変換の誤りの種類の数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("変換の誤りの種類");
+    let header = "pub enum ConversionErrorKind {";
+    let expected = enum_variants("crates/converter/src/error.rs", header).len() as u32;
+    let places = [
+        (
+            spec(R, ERRORS_DOC),
+            Place::After("`ConversionErrorKind`(", " 種"),
+        ),
+        // 同じ行に版の注記(`v0.9.7 までは`)があり、全体の探しでは見ないので、決まった場所で見る(BR5.2)。
+        (
+            spec(R, "02-architecture.md"),
+            Place::After("`ConversionErrorKind`(", " 種"),
+        ),
+        (
+            spec(R, "09-converter.md"),
+            Place::AfterWithTable("種類(", " 種)"),
+        ),
+        (
+            spec(L, "09-converter.md"),
+            Place::AfterWithTable("種類(", " 種)"),
+        ),
+        (spec(L, ERRORS_DOC), Place::Before("種: `fileMissing`")),
+        (spec(R, OUTPUT_DOC), Place::TableAfter("### 4.8 変換の誤り")),
+        (spec(L, OUTPUT_DOC), Place::TableAfter("### 4.8 変換の誤り")),
+    ];
+    check_places(&mut c, &places, expected);
+    search_error_group(&mut c, KIND_CONVERSION, expected);
+    c.finish_with_search();
+}
+
+#[test]
+fn command_の誤りの種類の数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("`command` の誤りの種類");
+    let header = "pub enum CommandErrorKind {";
+    let expected = enum_variants(RUNTIME_ERROR_SRC, header).len() as u32;
+    let places = [
+        (
+            spec(R, ERRORS_DOC),
+            Place::After("`CommandErrorKind`(", " 種"),
+        ),
+        (
+            spec(L, ERRORS_DOC),
+            Place::After("`command` の誤り(終了コード 64): ", " 種"),
+        ),
+        (
+            spec(R, OUTPUT_DOC),
+            Place::TableAfter("### 4.4 `command` の誤り"),
+        ),
+        (
+            spec(L, OUTPUT_DOC),
+            Place::TableAfter("### 4.4 `command` の誤り"),
+        ),
+    ];
+    check_places(&mut c, &places, expected);
+    search_error_group(&mut c, KIND_COMMAND, expected);
+    c.finish_with_search();
+}
+
+#[test]
+fn ファイルの作成の誤りの種類の数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("ファイルの作成の誤りの種類");
+    let header = "pub enum CreateError {";
+    let expected = enum_variants("crates/runtime/src/file_create.rs", header).len() as u32;
+    // 08 章の 4.13 の表は、成功の行が混ざるので数えない。
+    let places = [
+        (spec(R, ERRORS_DOC), Place::After("`CreateError`(", " 種")),
+        (
+            spec(L, ERRORS_DOC),
+            Place::After("ファイルの作成の誤り(v0.9.0 以降)**: ", " 種"),
+        ),
+        (
+            spec(L, "06-state-file.md"),
+            Place::AfterWithTable("(下の ", " 種)"),
+        ),
+    ];
+    check_places(&mut c, &places, expected);
+    search_error_group(&mut c, KIND_CREATE, expected);
+    c.finish_with_search();
+}
+
+#[test]
+fn 定義との食い違いの種類の数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("定義との食い違いの種類");
+    let header = "pub enum MismatchKind {";
+    let expected = enum_variants("crates/core/src/consistency.rs", header).len() as u32;
+    let places = [
+        (spec(R, ERRORS_DOC), Place::After("`MismatchKind`(", " 種")),
+        (
+            spec(L, ERRORS_DOC),
+            Place::After("定義との食い違い(終了コード 65): ", " 種"),
+        ),
+    ];
+    check_places(&mut c, &places, expected);
+    search_error_group(&mut c, KIND_MISMATCH, expected);
+    c.finish_with_search();
+}
+
+/// コマンドの数(#19)。全体の探しは持たない(「N コマンド」の書き方が、`--run-id` の使える
+/// 「4 コマンド」(AC-331)などの別の数と混ざるため)。版の注記と同じ行にある今の数は、決まった場所で見る(BR5.2)。
+#[test]
+fn コマンドの数は_仕様書と実装で一致する() {
+    let mut c = Checker::new("コマンドの数");
+    let header = "pub enum CommandKind {";
+    let expected = enum_variants("crates/cli/src/types.rs", header).len() as u32;
+    let all = command_kind_all_len();
+    if all != expected {
+        c.fail(format!(
+            "crates/cli/src/types.rs: `CommandKind` の変種は {expected} 個、`ALL` は {all} 個"
+        ));
+    }
+    let mut places = Vec::new();
+    for dir in [R, L] {
+        places.push((
+            spec(dir, "04-cli.md"),
+            Place::After("サブコマンドは ", " つだけ"),
+        ));
+        places.push((spec(dir, "04-cli.md"), Place::Before("コマンド(")));
+        places.push((
+            spec(dir, "12-rebuild-guide.md"),
+            Place::After("サブコマンドは ", " つ。"),
+        ));
+    }
+    check_places(&mut c, &places, expected);
+    c.finish();
 }
