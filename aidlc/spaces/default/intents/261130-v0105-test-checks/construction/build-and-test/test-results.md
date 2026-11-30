@@ -38,6 +38,15 @@
 - 5 回とも通った。行カバレッジは毎回 98.25%(11,029 行のうち 193 行が未通過)。
 - `runner_log` は、毎回 8 個すべてが通った。
 
-## CI
+## CI 46528613790(コミット 206040f)
 
-- まだ走っていない(push の前)。結果は、走った後にここに書き足す。
+- 12 のジョブがすべて成功した。
+  - `lint`、`docs-check`、`coverage`、`msrv-test`
+  - `test`(ubuntu-24.04、macos-latest、windows-2022)
+  - `build-check`(ubuntu-24.04、windows-2022)
+  - `startup-bench`(ubuntu-24.04、macos-latest、windows-2022)
+- windows の `test` で、`runner_log` の `--await-log` は上限に当たらなかった(R-02 は起きなかった)。`--help` の全文のテストも、Windows で通った。
+
+## Target Verification Matrix の最終の判定
+
+- すべて Met(`build-and-test-summary.md`)。
