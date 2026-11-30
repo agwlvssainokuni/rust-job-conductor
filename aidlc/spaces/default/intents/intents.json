@@ -318,5 +318,13 @@
     "scope": "refactor",
     "status": "complete",
     "request": "c0a35b77"
+  },
+  {
+    "uuid": "01a22ebd-9252-7a94-a590-b20d84b32840",
+    "slug": "v0106-log-tests-split",
+    "dirName": "261130-v0106-log-tests-split",
+    "scope": "refactor",
+    "status": "in-flight",
+    "request": "6edbcb58"
   }
 ]

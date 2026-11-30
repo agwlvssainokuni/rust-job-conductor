@@ -7,11 +7,11 @@
 | 言語 | Rust(edition 2024) | 根の `Cargo.toml` の `[workspace.package]` |
 | 最小の Rust(MSRV) | 1.100 | `rust-version = "1.100"`。CI の `build-check`・`msrv-test` が `1.100.0` で確かめる。README と `ci.yml` との一致は `crates/cli/tests/msrv_consistency.rs` |
 | ビルド | Cargo ワークスペース(`resolver = "3"`、`members = ["crates/*"]`) | 根の `Cargo.toml` |
-| 版 | 4 クレートとも 0.10.4(`publish = false`) | `crates/*/Cargo.toml:3` |
+| 版 | 4 クレートとも 0.10.5(`publish = false`) | `crates/*/Cargo.toml:3` |
 | リリースの最適化 | `opt-level = 3`、`lto = "thin"`、`codegen-units = 1`、`strip = true` | `[profile.release]` |
 | 依存の固定 | `Cargo.lock` を追跡。CI は常に `--locked` | `ci.yml` |
 | 書式・静的検査 | `rustfmt`、`clippy -D warnings`(設定ファイルなし、既定) | `ci.yml` の `lint` |
-| カバレッジ | `cargo-llvm-cov`(行 80% 以上。テスト専用の補助バイナリを報告から除く。補助バイナリも計装してビルドされる) | `ci.yml` の `coverage`(ubuntu-24.04) |
+| カバレッジ | `cargo-llvm-cov`(行 80% 以上。2 つのテスト専用の補助バイナリを報告から除く) | `ci.yml` の `coverage`(ubuntu-24.04) |
 | 脆弱性の検査 | `cargo-audit`(警告のみ) | `audit.yml` |
 | C のビルド | 持たない(`-sys` クレートは `linux-raw-sys`・`windows-sys` を除いて拒否) | `ci.yml` の `build-check` |
 
@@ -40,22 +40,24 @@
 新しい依存を加えない方針(`project.md` の Forbidden、`team.md` の Code Style)に従い、標準ライブラリで書いている主なもの。
 
 - command の分割、プロセスの起動と待ち、出力の写し(`std::thread` の写すスレッド、`std::sync::mpsc` のチャネルの切断を終わりの合図にする、`Mutex`・`AtomicBool`、`Instant` の締め切り)
-- 時刻(グレゴリオ暦、RFC 3339)と時計
+- 時刻(グレゴリオ暦、RFC 3339、詰めた形)と時計
 - `.env` の解析、図の配置と整形(text、Mermaid、DOT)
-- 表示の遅延の判定(`OnceCell`)、escape、英日の文言、ロケールの判定、端末の色、`watch --follow` の描き直し
-- 引数の表と検査の順(`const` の表とコンパイル時の `const _`)
+- YAML の展開(明示のスタック、上限の数え)
+- 表示の遅延の判定、escape、英日の文言、ロケールの判定、端末の色、`watch --follow` の描き直し
+- 引数の表と検査の順(`const` の表)
 - ファイルの原子的な置き換え、上限つきの読み取り、ログのファイルの排他的な作成
-- 文書とソースを読むテスト(`std::fs::read_to_string` と `str` の検索。Markdown の解析器や正規表現のライブラリは使わない。`spec_numbers.rs`・`docs.rs` も同じ)
+- 文書とソースを読むテスト(`std::fs::read_to_string` と `str` の検索)
+- テスト専用の補助のログの待ち(`std::fs::metadata` の大きさを 10ms ごとに見る。runtime の補助)
 
 ## テストの技術
 
-- Rust 標準の `#[test]` だけ。テストの並びは `cargo test` の既定(テストは並んで動く)。統合テストは `tests/*.rs` の 1 ファイルが 1 つのクレート。
-- 実際の子プロセスは、テスト専用の補助バイナリ(`CARGO_BIN_EXE_conductor-test-helper` など)で作る。統合テストの時間の上限は 30 秒(`tests/common/mod.rs` の `LIMIT`、`bin_support` も 30 秒)。
+- Rust 標準の `#[test]` だけ。テストは並んで動く(`cargo test` の既定)。統合テストは `tests/*.rs` の 1 ファイルが 1 つのクレート。
+- 実際の子プロセスは、テスト専用の補助バイナリで作る。パスは `env!("CARGO_BIN_EXE_<name>")` で得るので、同じパッケージの bin だけが使える(runtime のテストは `conductor-test-helper`、cli のテストは `conductor` と `conductor-cli-test-helper`)。統合テストの時間の上限は 30 秒(`tests/common/mod.rs`、`bin_support/mod.rs` の `LIMIT`)。
 
 ## 文書の技術
 
 - 仕様書(`docs/spec/`)と README は Markdown。図は文字の図。全文の例は ` ```text ` のコードブロック。
-- 仕様書を生成する道具は無い。数は `spec_numbers.rs` が、README の例は `docs.rs` が実装と突き合わせる。
+- 仕様書を生成する道具は無い。数は `spec_numbers.rs` が、README の例と仕様書の `--help` の全文は `docs.rs` が実装と突き合わせる。
 
 ## 対象の OS と配布
 

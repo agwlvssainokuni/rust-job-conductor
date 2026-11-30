@@ -1,0 +1,1 @@
+"v0.10.6 の整理の intent。(1) cli の binary_log.rs の、出力の写しが 2 秒のうちに終わることに頼るテスト(fr5_5、nfr1_9 など)を、v0.10.5 で足したテスト用の補助の --await-log を使って、負荷に左右されない形にする。本番のコードと DRAIN_LIMIT は変えない。(2) 長い関数を分ける: cli の run_job_with_retry(step.rs)、converter の Walker::deliver(resolve.rs)、cli の run_pipeline(pipeline.rs)。動きと公開の範囲は変えない。最後に版を 0.10.6 にする。"

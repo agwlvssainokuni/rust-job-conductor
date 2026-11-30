@@ -16,7 +16,7 @@
 
 ## core::time
 
-- 責務: `Timestamp`、RFC 3339 と詰めた形の整形・読み取り、所要時間。暦の計算は自前。
+- 責務: `Timestamp`、RFC 3339 と詰めた形(`format_compact`。ログの名前に使う)の整形・読み取り、所要時間。暦の計算は自前。
 - 依存: `core::types`
 - 場所: `crates/core/src/time.rs`
 
@@ -34,26 +34,25 @@
 
 ## core::definition
 
-- 責務: Intake → Parse → Depth → VersionCheck → Walk の順で、定義を `PipelineDefinition` にする。Walk(`definition/walk/`。private。外の入口は `walk::walk`)は v0.10.4 で `mod.rs`(キーの表 `PIPELINE_KEYS`・`JOB_KEYS`、`Walker` の基本、`[pipeline]`、`job`、入口、組み立て)、`values.rs`(値の読み取り)、`transition.rs`(遷移)、`cross_check.rs`(ジョブをまたぐ検査)、`retry.rs`、`env.rs` に分かれる。誤りは位置で安定に並べる。
+- 責務: Intake → Parse → Depth → VersionCheck → Walk の順で、定義を `PipelineDefinition` にする。Walk(`definition/walk/`。private)は `mod.rs`(キーの表、`Walker`、入口、組み立て)と `values`・`transition`・`cross_check`・`retry`・`env` の子。誤りは位置で安定に並べる。
 - 依存: `core::error`、`core::run_id`、`core::envfile`、`core::types`、`toml`
-- 外からの参照: `walk/mod.rs` の `const PIPELINE_KEYS`・`const JOB_KEYS` を `crates/cli/tests/spec_numbers.rs` がソースの文字列として読む(`WALK_SRC`、`:440`)。
 - 場所: `crates/core/src/definition/`
 
 ## core::envfile
 
-- 責務: `.env` の解析、層の統合、`check_unset_conflicts`、`EnvFileErrorKind`(14 変種。`spec_numbers.rs` が数える)。
+- 責務: `.env` の解析、層の統合(`merge_env` → `EffectiveEnv { entries, removals }`。自動の変数 `CONDUCTOR_PIPELINE`・`CONDUCTOR_JOB_ID`・`CONDUCTOR_RUN_ID`・`CONDUCTOR_ATTEMPT`)、`check_unset_conflicts`、`EnvFileErrorKind`(14 変種)。
 - 依存: `core::error`、`core::run_id`、`core::types`、`thiserror`
 - 場所: `crates/core/src/envfile/`
 
 ## core::flow
 
-- 責務: 純粋な判断、ステートの記録、試行の時刻、動きの様子(`pipeline_activity`)、計画の模擬のための crate の中の入口。
+- 責務: 純粋な判断(`decide_from_state`、`classify_and_decide`、`retry_decision`)、ステートの記録(`apply_outcome`、`apply_skip`、`apply_interrupt`、`resume_point_on_interrupt`、`initial_state`)、試行の時刻(`start_attempt`、`end_attempt`、`cancel_attempt`)、動きの様子(`pipeline_activity`)。
 - 依存: `core::types`、`core::time`
 - 場所: `crates/core/src/flow/`
 
 ## core::consistency
 
-- 責務: ステートと定義の照合(`MismatchKind` 3 種。`consistency.rs:21`。この intent の B-1 の対象の数)。
+- 責務: ステートと定義の照合(`MismatchKind` 3 種)。
 - 依存: `core::types`
 - 場所: `crates/core/src/consistency.rs`
 
@@ -77,13 +76,13 @@
 
 ## runtime::types
 
-- 責務: `CommandLine`、`InterruptSignal`、`StateLocation`、`Durability`。
+- 責務: `CommandLine`、`InterruptSignal`、`StateLocation`、`Durability`(`Fast`・`Durable`)。
 - 依存: `conductor-core`
 - 場所: `crates/runtime/src/types.rs`
 
 ## runtime::error
 
-- 責務: `CommandErrorKind`(2 種、25)と `CommandError`、`StateErrorKind`(6 種、52)と `StateError`、固定の理由の文 `pub(crate) mod reason`(97-133。`pub const` 27 個)。試行の 3 つ(`NO_ATTEMPT` 124、`BAD_TIME` 126、`UNFINISHED_ATTEMPT` 128)だけが `///` を持ち、`spec_numbers.rs` の `attempt_reasons` が「`///` に試行を含む」で選ぶ(この intent の A-4)。
+- 責務: `CommandErrorKind`(2 種)と `CommandError`、`StateErrorKind`(6 種)と `StateError`、固定の理由の文 `pub(crate) mod reason`。
 - 依存: `thiserror`
 - 場所: `crates/runtime/src/error.rs`
 
@@ -95,13 +94,13 @@
 
 ## runtime::runner
 
-- 責務: `run_job`(直接起動、1〜10ms の `try_wait` のくり返し `wait_loop`、シグナルの 1 回の転送)。ログの指定があれば `run_with_log`: 標準出力と標準エラーをパイプにし、流れごとの写すスレッド(`start_copier`、`copy_stream`。8 KiB ずつ端末とファイルへ書く。`Shared { stop, file_failed, file }`)を動かし、子の終了の後に `wait_copiers(&done_rx, DRAIN_LIMIT)` で終わりの合図(全員の送り手の `drop` によるチャネルの切断)を最大 2 秒待つ。待ち切れたら `stop` を立てて `output_cut_short`。`DRAIN_LIMIT`(48)は private の `const` で、差し替えの口は無い(この intent の A-1)。
+- 責務: `run_job`(直接起動、1〜10ms の `try_wait` のくり返し、シグナルの 1 回の転送)。ログの指定があれば、起動の前にファイルを作り(`open_log_file`)、`run_with_log`(200-241)で標準出力と標準エラーをパイプにし、流れごとの写すスレッド(`copy_stream`、311-336。8 KiB ずつ、端末へ書いて flush してからファイルへ)を動かし、子の終了の後に `wait_copiers(&done_rx, DRAIN_LIMIT)`(228)で最大 2 秒待つ。待ち切れたら `stop` を立てて `output_cut_short`。`DRAIN_LIMIT`(48)は private の `const` で、差し替えの口は無い(この intent でも変えない)。
 - 依存: `runtime::log`、`runtime::platform`、`runtime::types`、`conductor-core`
 - 場所: `crates/runtime/src/runner.rs`
 
 ## runtime::log
 
-- 責務: `LogTarget`、`LogOutcome`(`log_not_created`・`write_failed`・`output_cut_short`)、`safe_log_stem`、`open_log_file`。
+- 責務: `LogTarget { dir, job_id, started_at, attempt }`、`LogOutcome`(`log_not_created`・`write_failed`・`output_cut_short`)、`safe_log_stem`、`open_log_file`(名前 `<stem>.<詰めた時刻>.<試行>.log`、`create_new`、`-2`〜`-1000`)。
 - 依存: `conductor-core`、`runtime::platform`
 - 場所: `crates/runtime/src/log.rs`
 
@@ -137,13 +136,13 @@
 
 ## runtime::file_create
 
-- 責務: `create_file`(`init` の排他的な作成。`CreateError` 5 種、39)。
+- 責務: `create_file`(`init` の排他的な作成。`CreateError` 5 種)。
 - 依存: `runtime::temp_file`
 - 場所: `crates/runtime/src/file_create.rs`
 
 ## runtime::state
 
-- 責務: `read_state`・`read_state_raw`(キーの表 `TOP_KEYS` 10・`JOB_KEYS` 5・`ATTEMPT_KEYS` 2。`spec_numbers.rs` が読む)、`write_state`、`reset_state`、`reset_all_states`。
+- 責務: `read_state`・`read_state_raw`(キーの表 `TOP_KEYS` 10・`JOB_KEYS` 5・`ATTEMPT_KEYS` 2)、`write_state`、`reset_state`、`reset_all_states`。
 - 依存: `conductor-core`、`runtime::bounded_read`、`runtime::temp_file`、`toml`
 - 場所: `crates/runtime/src/state/`
 
@@ -155,7 +154,7 @@
 
 ## conductor-converter
 
-- 責務: YAML と TOML の相互変換。`ConversionErrorKind` 6 種(`error.rs:41`)。単体テストは末尾の `mod tests`(9)と `src/tests/`(4 ファイル)。
+- 責務: YAML と TOML の相互変換。`ConversionErrorKind` 6 種。展開(`resolve.rs`)は `Walker` の明示のスタックで行う: `enter`(ノードに入り、上限を確かめる)、`deliver`(315-423。完了した値をいちばん内側のフレームに渡す。並びは足すだけ、マップは段階 `Key`・`Val`・`MergeVal` ごとに、文字列でないキーの記録、重複キーの誤り `DUPLICATE_KEY`、マージの値の誤り `MERGE_NOT_MAP`)、`next_child`、`finish_frame`(マージの合わせ)、`run`(518-538)。単体テストは末尾の `mod tests`(9 ファイル)と `src/tests/`(4 ファイル)。
 - 依存: `toml`、`thiserror`、`saphyr-parser`。`#![forbid(unsafe_code)]`。
 - 場所: `crates/converter/`
 
@@ -167,32 +166,31 @@
 
 ## cli::types
 
-- 責務: `CommandKind`(8 種、公開の `ALL`)、`CliCommand`、`ParsedArgs`、`GraphFormat`(3)、`UsageError`・`UsageErrorKind`(8 種、267)、`Language`、`Level`、`--interval` の定数(`pub(crate)`。`spec_numbers.rs` が読む)。
+- 責務: `CommandKind`(8 種、公開の `ALL`)、`CliCommand`、`ParsedArgs`、`GraphFormat`(3)、`UsageError`・`UsageErrorKind`(8 種)、`Language`、`Level`、`--interval` の定数。
 - 依存: `conductor-core`、`conductor-converter`
 - 場所: `crates/cli/src/types.rs`
 
 ## cli::args
 
-- 責務: 引数の解釈。`args/mod.rs`(入口 `parse_args`、文法の表の `//!`、`build_command` と手順の関数)、`options.rs`(`Opt`、`OPTIONS`、`CHECKS`、`Given`、`operand_rule`)、`tokens.rs`(字句)、`values.rs`(値の解釈)。
+- 責務: 引数の解釈。`args/mod.rs`(入口 `parse_args`、`build_command` と手順の関数)、`options.rs`(`OPTIONS`、`CHECKS`)、`tokens.rs`、`values.rs`。
 - 依存: `cli::types`、`lexopt`、`conductor-core`、`conductor-converter`
-- 外からの参照: `parse_args` だけ(`lib.rs`、`src/tests/args_grammar.rs`)。
 - 場所: `crates/cli/src/args/`
 
 ## cli::ctx
 
-- 責務: `Ctx`、実行の前の検査、シグナルの準備、ステートの書き込みとその失敗の表示。
+- 責務: `Ctx`、`Session`、実行の前の検査(`prepare_session`、`check_pipeline` ほか)、シグナルの準備、ステートの書き込み(`write`。失敗は表示して 65 を `Err`)と削除、表示の取り次ぎ(`show`)。
 - 依存: `cli::deps`、`cli::report`、`cli::run_id`、`conductor-core`、`conductor-runtime`
 - 場所: `crates/cli/src/ctx.rs`
 
 ## cli::step
 
-- 責務: 1 つのジョブの手順(`record_skip`、`run_step`、`run_job_with_retry`)。`LogOutcome` の 3 つを表示に変える(`output_cut_short` → `LogOutputCutShort`、`step.rs:323`)。
+- 責務: 1 つのジョブの手順。`record_skip`、`run_step`(124-155。`run_job_with_retry` → 分類 → `report_execution` → `apply_outcome` → `Durable`)、`remove_if_requested`。private の `run_job_with_retry`(189-302、114 行。試行ごとの環境・時刻・`Fast` の書き込み・`LogTarget`・起動・終わりの時刻・ログの警告・リトライの判断・知らせ・待機。可変の値 `retries_done`・`last_wait_secs`・`pending_end` と `&mut PipelineState`)、`resolve_log_dir`、`report_log_warnings`、`report_execution`、`result_detail`。この intent の依頼 2 の対象(`run_job_with_retry`)。
 - 依存: `cli::ctx`、`cli::report`、`cli::exit`、`conductor-core`、`conductor-runtime`
 - 場所: `crates/cli/src/step.rs`
 
 ## cli::flows
 
-- 責務: `run`、`pipeline`、`dry_run`、`aux_commands`(`watch`・`follow_watch`、`reset`、`validate`、`convert`、`graph`、`init`)。
+- 責務: `run`(`run_individual`)、`pipeline`(`run_pipeline`、41-139、99 行。入口、記述順のループ、Reject・Skip・Run の腕、エラーでの停止、完了、ジョブのあいだの中断、完了を判定できない 65。可変の値は `current: Option<PipelineState>`。`finish`)、`dry_run`(`enter_flow`)、`aux_commands`(`watch`・`reset`・`validate`・`convert`・`graph`・`init`)。この intent の依頼 2 の対象(`run_pipeline`)。
 - 依存: `cli::ctx`、`cli::step`、`cli::report`、`cli::platform`、`conductor-core`、`conductor-runtime`
 - 場所: `crates/cli/src/run.rs`、`pipeline.rs`、`dry_run.rs`、`aux_commands.rs`
 
@@ -204,14 +202,13 @@
 
 ## cli::report
 
-- 責務: 表示。`report/mod.rs`(`Reporter`、言語・色の遅延の判定、`show`、`render` の振り分け、`detect_language`。子の型とエスケープを `pub use`)、`event.rs`(`StateContext`、`ResultDetail`、`DisplayEvent`、`FramePrefix`、`level`)、`render.rs`(変種ごとのメソッド。`help` 348 は `USAGE` をそのまま返す)、`lines.rs`(1 行の組み立て、`usage_text`)、`escape.rs`(`escape_name`、`escape_full`、`push_line`)、`messages.rs`(英日の文言、`USAGE` 73-145、`HEADER_*`)、整形の子(`watch`、`graph_text`、`graph_mermaid`、`graph_dot`、`plan_text`、`init_template`)。
+- 責務: 表示。`Reporter`、`DisplayEvent` と水準、変種ごとの組み立て、1 行の組み立て、エスケープ、英日の文言(`messages.rs`。`USAGE`、`LOG_OUTPUT_CUT_SHORT` 507)、整形の子(`watch`、`graph_text`、`graph_mermaid`、`graph_dot`、`plan_text`、`init_template`)。
 - 依存: `cli::types`、`cli::deps`、`cli::platform`、`conductor-core`、`conductor-runtime`、`conductor-converter`
-- 外からの参照: 流れの各ファイルと `src/tests/`(`report_messages`、`escape_table`、`docs`、`graph_*`、`plan_report`、`init_template`)。`messages.rs` の `pub const HEADER_` を `spec_numbers.rs` が数える。
 - 場所: `crates/cli/src/report/`
 
 ## cli::deps
 
-- 責務: 差し替え口の trait(`Runtime`、`Sink`、`Env`、`Signals`)と本番の実装。
+- 責務: 差し替え口の trait(`Runtime`(`now`・`run_job`・`wait`・ステートの読み書きほか)、`Sink`、`Env`、`Signals`)と本番の実装。
 - 依存: `cli::platform`、`conductor-core`、`conductor-runtime`、`conductor-converter`
 - 場所: `crates/cli/src/deps.rs`
 
@@ -223,7 +220,7 @@
 
 ## cli::exit
 
-- 責務: 終了コードの定数と、0〜255 への合わせ。単体テストは `src/tests/exit_codes.rs`(`exit` だけを使う)。
+- 責務: 終了コードの定数と、0〜255 への合わせ(`outcome_exit_code`、`signal_exit_code`)。
 - 依存: `conductor-core`
 - 場所: `crates/cli/src/exit.rs`
 
@@ -235,30 +232,34 @@
 
 ## test-helpers
 
-- 責務: テスト専用の補助バイナリ。`conductor-test-helper`(runtime。モード `echo`・`run`・`exit`・`env`・`cwd`・`pid`・`sleep`・`streams <n>`・`orphan <秒>`。`streams` は `out <i>`・`err <i>` を交互に書いて flush し、読み終えを待たずに 0 で終わる)、`conductor-cli-test-helper`(cli。`say`・`timing`・`burn`・`flood` など)。配布せず、カバレッジから除く。テストの補助のモジュール(`tests/common/` など 6 つ)は `#![allow(dead_code)]` を持つ。
+- 責務: テスト専用の補助バイナリと補助のモジュール。
+  - `conductor-test-helper`(runtime。213 行): モード `echo`・`run`・`exit`・`env`・`cwd`・`pid`・`sleep`・`streams <n>`・`orphan <秒>`。v0.10.5 の `--await-log <file>`(`echo`・`streams` で、標準出力と標準エラーに書いた合計のバイト数以上にファイルが育つまで 10ms ごとに待つ。10 秒で 98。`--out` と一緒なら待たない)。
+  - `conductor-cli-test-helper`(cli。162 行): モード `exit`・`run`・`echo`・`env`・`say <out> <err> [n]`・`sleep`・`timing`・`burn`・`flood <bytes>`。待ちの口は無い(この intent の依頼 1 で要る)。
+  - 補助のモジュール: `crates/core/tests/{common,graph_common}/`、`crates/runtime/tests/common/`(`helper_path` は `CARGO_BIN_EXE_conductor-test-helper`)、`crates/cli/tests/common/`(偽の実装)、`crates/cli/tests/bin_support/`(`conductor_path`・`helper_path`・`helper_command`・`helper_command_out`・`job_block`・`Project`・`run_limited`。30 秒の `LIMIT`。12 ファイルが使う)、`crates/cli/tests/signal_support/`。6 つとも `#![allow(dead_code)]`。
+  - 配布せず、カバレッジから除く。
 - 依存: 標準ライブラリ
 - 場所: `crates/runtime/src/bin/conductor-test-helper.rs`、`crates/cli/src/bin/conductor-cli-test-helper.rs`、`crates/*/tests/{common,graph_common,bin_support,signal_support}/`
 
 ## repo-file-tests
 
-- 責務: リポジトリのファイルを文字列として読み、実装と文書の一致やソースの性質を確かめるテスト。`crates/cli/tests/spec_numbers.rs`(930 行、12 テスト。補助: `enum_variants`、`array_strings`、表の行の数、「N 種」の取り出し、`has_version_note`(行ごとに履歴を除く)、`Checker`、`bound_numbers`。実装の値: `attempt_reasons`、`watch_columns`、`cli_const`、`demo_scenes`)、`crates/cli/src/tests/docs.rs`(README。`readme`、`block_after_heading`)、`crates/cli/tests/msrv_consistency.rs`、`crates/cli/tests/nfr_source.rs`・`crates/runtime/tests/nfr_source.rs`・`crates/converter/tests/nfr_security.rs`。
+- 責務: リポジトリのファイルを文字列として読み、実装と文書の一致やソースの性質を確かめるテスト。`crates/cli/tests/spec_numbers.rs`(1,280 行、19 テスト。仕様書の数と実装の値)、`crates/cli/src/tests/docs.rs`(581 行、23 テスト。README と、v0.10.5 で足した仕様書の `--help` の全文)、`crates/cli/tests/msrv_consistency.rs`、`crates/cli/tests/nfr_source.rs`・`crates/runtime/tests/nfr_source.rs`・`crates/converter/tests/nfr_security.rs`。
 - 依存: 標準ライブラリだけ(`CARGO_MANIFEST_DIR` からの相対のパス)
 - 場所: 上の各ファイル
 
 ## demo
 
-- 責務: 主な動きを場面 0〜15 で見せるスクリプト(UNIX の `run-demo.sh`、Windows の `run-demo.cmd`)と、その定義・`.env`・ジョブのスクリプト。
+- 責務: 主な動きを場面 0〜15 で見せるスクリプト(UNIX の `run-demo.sh`、Windows の `run-demo.cmd`)と、その定義・`.env`・ジョブのスクリプト。場面 15 は `log.toml`(`log_dir`)。
 - 依存: ビルドした `conductor`
 - 場所: `demo/`
 
 ## spec-docs
 
-- 責務: 再構築用の仕様書。`rust/`、`language-agnostic/`(v0.10.4)、5 つの言語版の案内。数の記述の一部は `spec_numbers.rs` が実装と突き合わせる。`--help` の全文(08 章 8 節)は今は検査されない。
+- 責務: 再構築用の仕様書。`rust/`、`language-agnostic/`(v0.10.5)、5 つの言語版の案内。数は `spec_numbers.rs`、`--help` の全文は `docs.rs` が実装と突き合わせる。
 - 依存: なし(実装を書き起こしたもの。実装が正)
 - 場所: `docs/spec/`
 
 ## ci-workflows
 
 - 責務: マージの関門(`ci.yml`。`coverage` は `cargo llvm-cov --workspace --locked --ignore-filename-regex 'bin/conductor-(cli-)?test-helper' --fail-under-lines 80 --summary-only`)、リリース(`release.yml`)、脆弱性の検査(`audit.yml`)。
-- 依存: GitHub Actions(`actions/checkout@v6`、`dtolnay/rust-toolchain`、`taiki-e/install-action@v2` ほか)
+- 依存: GitHub Actions
 - 場所: `.github/workflows/`
