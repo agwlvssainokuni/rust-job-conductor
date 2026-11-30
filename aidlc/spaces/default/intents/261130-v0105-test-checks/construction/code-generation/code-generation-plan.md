@@ -116,93 +116,93 @@
 
 ### Step 1: 準備
 
-- [ ] `unit-test-instructions.md` のコマンドを、変更の前に走らせる。結果を `code-summary.md` に記録する。記録するのは、テストの数、`#[test]` の数(1,472)、`spec_numbers` の 12 個が通ったこと。
+- [x] `unit-test-instructions.md` のコマンドを、変更の前に走らせる。結果を `code-summary.md` に記録する。記録するのは、テストの数、`#[test]` の数(1,472)、`spec_numbers` の 12 個が通ったこと。
 
 ### Step 2: 補助に `--await-log` を足す(FR1.1、BR1.1〜BR1.3、R-01)
 
-- [ ] `crates/runtime/src/bin/conductor-test-helper.rs` に、先頭の選択肢 `--await-log <path>` を足す。中身は `functional-spec.md` の 2.1 と R-01 のとおり。
+- [x] `crates/runtime/src/bin/conductor-test-helper.rs` に、先頭の選択肢 `--await-log <path>` を足す。中身は `functional-spec.md` の 2.1 と R-01 のとおり。
   - `--out` の後に受け取る。
   - `streams` と `echo` で、標準出力と標準エラーに書いたバイトを数える。
   - 10 ms ごとに大きさを見る。
   - 10 秒を超えたら、文を出して終了コード 98 で終わる。
-- [ ] `cargo build -p conductor-runtime --bins --locked` が通ることを確かめる。
-- [ ] 上限の確かめを、手で 1 度行う。無いディレクトリのパスを渡し、10 秒後に終了コード 98 と文が出ることを見る。結果は `code-summary.md` に書く。
-- [ ] コミット: `runtime: テスト用の補助に、出力がログに入るまで待つ選択肢を足す`
+- [x] `cargo build -p conductor-runtime --bins --locked` が通ることを確かめる。
+- [x] 上限の確かめを、手で 1 度行う。無いディレクトリのパスを渡し、10 秒後に終了コード 98 と文が出ることを見る。結果は `code-summary.md` に書く。
+- [x] コミット: `runtime: テスト用の補助に、出力がログに入るまで待つ選択肢を足す`
 
 ### Step 3: `runner_log` のテストを直す(FR1.2、BR1.4)
 
-- [ ] `br4_1`、`br3_1`、`br4_2` のコマンドを、`--await-log <ログのパス>` を前に付けた形にする。ログのパスを作る小さな補助の関数を、テストのファイルに置く。
-- [ ] 確かめの行(`assert`)は変えない。`br4_4` の 2 つは変えない。
-- [ ] `cargo test -p conductor-runtime --test runner_log --locked` を走らせる。
-- [ ] コミット: `runtime: ログの写しのテストを、補助が出力を待つ形にする`
+- [x] `br4_1`、`br3_1`、`br4_2` のコマンドを、`--await-log <ログのパス>` を前に付けた形にする。ログのパスを作る小さな補助の関数を、テストのファイルに置く。
+- [x] 確かめの行(`assert`)は変えない。`br4_4` の 2 つは変えない。
+- [x] `cargo test -p conductor-runtime --test runner_log --locked` を走らせる。
+- [x] コミット: `runtime: ログの写しのテストを、補助が出力を待つ形にする`
 
 ### Step 4: `parse_state` を `mod tests` に移す(FR2.1、BR2.2)
 
-- [ ] `crates/runtime/src/state/reader.rs` の `#[cfg(test)] fn parse_state` を、`mod tests` の中に移す。中身は変えない。
-- [ ] 次の 2 つを走らせる。`nfr_source` が新たに見る行で落ちたら、止めて報告する。
+- [x] `crates/runtime/src/state/reader.rs` の `#[cfg(test)] fn parse_state` を、`mod tests` の中に移す。中身は変えない。
+- [x] 次の 2 つを走らせる。`nfr_source` が新たに見る行で落ちたら、止めて報告する。
   - `cargo test -p conductor-runtime --lib --locked`
   - `cargo test -p conductor-runtime --test nfr_source --locked`
-- [ ] コミット: `runtime: reader.rs のテスト専用の関数を mod tests に移す`
+- [x] コミット: `runtime: reader.rs のテスト専用の関数を mod tests に移す`
 
 ### Step 5: 試行の理由を名前で突き合わせる(FR4、BR4.1)
 
-- [ ] `functional-spec.md` の 5 章のとおりに、`spec_numbers.rs` を直す。期待する名前の並び `ATTEMPT_REASONS` を持ち、`///` に頼らない形にする。
-- [ ] `cargo test -p conductor-cli --test spec_numbers --locked` を走らせる。
-- [ ] 一時的に `ATTEMPT_REASONS` の名前を 1 つ変え、落ちることを確かめる。落ちたときの文に、どの名前がどこに無いかが出ることも見る。確かめたら元に戻し、結果を `code-summary.md` に書く。
-- [ ] コミット: `cli: spec_numbers の試行の理由を名前で突き合わせる`
+- [x] `functional-spec.md` の 5 章のとおりに、`spec_numbers.rs` を直す。期待する名前の並び `ATTEMPT_REASONS` を持ち、`///` に頼らない形にする。
+- [x] `cargo test -p conductor-cli --test spec_numbers --locked` を走らせる。
+- [x] 一時的に `ATTEMPT_REASONS` の名前を 1 つ変え、落ちることを確かめる。落ちたときの文に、どの名前がどこに無いかが出ることも見る。確かめたら元に戻し、結果を `code-summary.md` に書く。
+- [x] コミット: `cli: spec_numbers の試行の理由を名前で突き合わせる`
 
 ### Step 6: 7 つの数を足す(FR5、BR5.1〜BR5.3)
 
-- [ ] `functional-spec.md` の 6.1〜6.3 のとおりに、`spec_numbers.rs` にテストを 7 つ足す。名前は今のテストに合わせ、日本語で書く。
-- [ ] 決まった場所と、全体の探しの手がかりは、今の仕様書に当てて確かめる。結果は、v0.10.3 と同じ形の表(付録 A)にして `code-summary.md` に書く。
-- [ ] 実装と違う数(版の注記の無いずれ)が見つかったら、仕様書を実装に合わせて直す。直したものは、別のコミット `docs: 仕様書の数を実装に合わせる` にする。
-- [ ] `cargo test -p conductor-cli --test spec_numbers --locked` を走らせる。
-- [ ] 6.4 の 3 つのずらしで、それぞれ落ちることを確かめる。ずらしたものは、ファイルの道具で書き戻す。結果を `code-summary.md` に書く。最後に `git diff --stat docs/` が空であることを確かめる。
-- [ ] `cargo fmt --all -- --check` と `cargo clippy --workspace --all-targets --locked -- -D warnings` を走らせる。
-- [ ] コミット: `cli: spec_numbers に誤りの種類とコマンドの数を足す`
+- [x] `functional-spec.md` の 6.1〜6.3 のとおりに、`spec_numbers.rs` にテストを 7 つ足す。名前は今のテストに合わせ、日本語で書く。
+- [x] 決まった場所と、全体の探しの手がかりは、今の仕様書に当てて確かめる。結果は、v0.10.3 と同じ形の表(付録 A)にして `code-summary.md` に書く。
+- [x] 実装と違う数(版の注記の無いずれ)が見つかったら、仕様書を実装に合わせて直す。直したものは、別のコミット `docs: 仕様書の数を実装に合わせる` にする。
+- [x] `cargo test -p conductor-cli --test spec_numbers --locked` を走らせる。
+- [x] 6.4 の 3 つのずらしで、それぞれ落ちることを確かめる。ずらしたものは、ファイルの道具で書き戻す。結果を `code-summary.md` に書く。最後に `git diff --stat docs/` が空であることを確かめる。
+- [x] `cargo fmt --all -- --check` と `cargo clippy --workspace --all-targets --locked -- -D warnings` を走らせる。
+- [x] コミット: `cli: spec_numbers に誤りの種類とコマンドの数を足す`
 
 ### Step 7: `--help` の全文のテスト(FR6、BR6.1、BR6.2)
 
-- [ ] `functional-spec.md` の 7.2 のとおりに、`crates/cli/src/tests/docs.rs` にテスト `仕様書の_help_の全文は_usage_と一致する` を足す。
-- [ ] `cargo test -p conductor-cli --lib --locked -- tests::docs` を走らせる。
-- [ ] 一時的に仕様書の全文を 1 文字変え、落ちることを確かめる。確かめたら書き戻し、結果を `code-summary.md` に書く。
-- [ ] コミット: `cli: 仕様書の --help の全文を USAGE と突き合わせるテストを足す`
+- [x] `functional-spec.md` の 7.2 のとおりに、`crates/cli/src/tests/docs.rs` にテスト `仕様書の_help_の全文は_usage_と一致する` を足す。
+- [x] `cargo test -p conductor-cli --lib --locked -- tests::docs` を走らせる。
+- [x] 一時的に仕様書の全文を 1 文字変え、落ちることを確かめる。確かめたら書き戻し、結果を `code-summary.md` に書く。
+- [x] コミット: `cli: 仕様書の --help の全文を USAGE と突き合わせるテストを足す`
 
 ### Step 8: 直ったことの確かめ(FR1.4、BR1.5、R-01 の要件)
 
-- [ ] 次のコマンドを **5 回続けて** 走らせ、各回の結果(通ったか、行カバレッジ)を `code-summary.md` に書く。
+- [x] 次のコマンドを **5 回続けて** 走らせ、各回の結果(通ったか、行カバレッジ)を `code-summary.md` に書く。
 
   ```bash
   cargo llvm-cov --workspace --locked --ignore-filename-regex 'bin/conductor-(cli-)?test-helper' --fail-under-lines 80 --summary-only
   ```
 
-- [ ] 1 回でも落ちたら、止めて報告する。報告には、落ちたテストの名前と失敗の文を含める。
+- [x] 1 回でも落ちたら、止めて報告する。報告には、落ちたテストの名前と失敗の文を含める。
 
 ### Step 9: team.md の決まり(FR2、FR3、BR2.1、BR3.1)
 
 付録 B の #1 と #2 を書き換える。どちらも、今の文の一部で場所を確かめる。見つからなければ、止めて報告する。
 
-- [ ] `git diff aidlc/spaces/default/memory/team.md` を見て、変わったのが #1(1 行を足す)と #2(1 行を置き換える)だけであることを確かめる。
-- [ ] コミット: `aidlc: team.md の単体テストの置き場所と #[allow] の記述を書く`
+- [x] `git diff aidlc/spaces/default/memory/team.md` を見て、変わったのが #1(1 行を足す)と #2(1 行を置き換える)だけであることを確かめる。
+- [x] コミット: `aidlc: team.md の単体テストの置き場所と #[allow] の記述を書く`
 
 ### Step 10: team.md のテストの数(FR7.2、BR7.2、付録 B の #3)
 
-- [ ] `functional-spec.md` の 8 章の 3 つの数を数え直し、「テストの種類:」の行の数を直す。
-- [ ] コミット: `aidlc: team.md のテストの数を数え直す`
+- [x] `functional-spec.md` の 8 章の 3 つの数を数え直し、「テストの種類:」の行の数を直す。
+- [x] コミット: `aidlc: team.md のテストの数を数え直す`
 
 ### Step 11: 版を 0.10.5 にする(FR7.1、BR7.1)
 
-- [ ] `git show --stat 3852f7a` で範囲を確かめる。同じ 22 ファイルの `0.10.4` を `0.10.5` にする。`Cargo.lock` は、4 つのクレートの版の行だけを直す。
-- [ ] 次の 4 つを通す。
+- [x] `git show --stat 3852f7a` で範囲を確かめる。同じ 22 ファイルの `0.10.4` を `0.10.5` にする。`Cargo.lock` は、4 つのクレートの版の行だけを直す。
+- [x] 次の 4 つを通す。
   - `cargo build --locked`
   - `cargo test --workspace --locked`
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- [ ] コミット: `版を 0.10.5 にする`
+- [x] コミット: `版を 0.10.5 にする`
 
 ### Step 12: まとめと記録
 
-- [ ] `code-summary.md` に次のことを書く。
+- [x] `code-summary.md` に次のことを書く。
   - 変えたファイル
   - 付録 A の表
   - 効くことの確かめの結果
@@ -210,7 +210,7 @@
   - テストの数
   - R-02 の注意
   - 残した事項
-- [ ] `traceability.json` を書く。形は v0.10.4 と同じで、`upstream_ids` には FR・NFR・BR を入れる。`aidlc engine sensor-traceability` で pass になることを確かめる。
+- [x] `traceability.json` を書く。形は v0.10.4 と同じで、`upstream_ids` には FR・NFR・BR を入れる。`aidlc engine sensor-traceability` で pass になることを確かめる。
 
 ## 付録 A: 7 つの数の表
 
