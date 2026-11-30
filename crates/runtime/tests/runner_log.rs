@@ -22,7 +22,7 @@
 mod common;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use common::*;
 use conductor_core::{ExecutionResult, JobExecution, Timestamp};
@@ -69,10 +69,30 @@ fn helper(rest: &str) -> String {
     format!("{} {rest}", q(helper_path()))
 }
 
+/// `target(dir, job_id)` の試行のログのファイルのパス(`<dir>/<job_id>.<TIME>.1.log`)。
+fn log_path(dir: &Path, job_id: &str) -> PathBuf {
+    dir.join(format!("{job_id}.{TIME}.1.log"))
+}
+
+/// 補助の実行ファイルを、書いた出力がログのファイルに入るまで待つ形(`--await-log`)で呼ぶ command。
+/// 子が終わった時点で出力はすべてログに入っており、写すスレッドの残りの仕事は EOF を読むことだけになる
+/// (v0.10.5 の BR1.4)。
+fn helper_awaiting(dir: &Path, job_id: &str, rest: &str) -> String {
+    let log = log_path(dir, job_id);
+    format!(
+        "{} --await-log {} {rest}",
+        q(helper_path()),
+        q(&log.display().to_string())
+    )
+}
+
 #[test]
 fn br4_1_標準出力と標準エラーの両方がファイルに残り_各流れの中の順を保つ() {
     let dir = tempfile::tempdir().expect("一時ディレクトリ");
-    let (e, log) = run_logged(helper("streams 20"), Some(target(dir.path(), "both")));
+    let (e, log) = run_logged(
+        helper_awaiting(dir.path(), "both", "streams 20"),
+        Some(target(dir.path(), "both")),
+    );
     assert_eq!(e.result, exited(0));
     assert_eq!(log, LogOutcome::default());
     let text = fs::read_to_string(dir.path().join(format!("both.{TIME}.1.log"))).expect("読める");
@@ -97,7 +117,10 @@ fn br4_1_標準出力と標準エラーの両方がファイルに残り_各流�
 #[test]
 fn br4_2_ファイルにはジョブの出力だけを書く() {
     let dir = tempfile::tempdir().expect("一時ディレクトリ");
-    let (e, _) = run_logged(helper("echo 'a b' c"), Some(target(dir.path(), "echo")));
+    let (e, _) = run_logged(
+        helper_awaiting(dir.path(), "echo", "echo 'a b' c"),
+        Some(target(dir.path(), "echo")),
+    );
     assert_eq!(e.result, exited(0));
     let bytes = fs::read(dir.path().join(format!("echo.{TIME}.1.log"))).expect("読める");
     assert_eq!(bytes, b"arg[0]=\"a b\"\narg[1]=\"c\"\n");
@@ -153,7 +176,10 @@ fn br5_1_ログを作れなければ起動せず_作れないパスを返す() {
 fn br3_1_ディレクトリが無ければ作ってから起動する() {
     let dir = tempfile::tempdir().expect("一時ディレクトリ");
     let logs = dir.path().join("new").join("logs");
-    let (e, log) = run_logged(helper("streams 1"), Some(target(&logs, "mk")));
+    let (e, log) = run_logged(
+        helper_awaiting(&logs, "mk", "streams 1"),
+        Some(target(&logs, "mk")),
+    );
     assert_eq!(e.result, exited(0));
     assert_eq!(log, LogOutcome::default());
     // 2 つの流れの間の順は読んだ順なので、行の集まりで比べる(BR4.1)。
