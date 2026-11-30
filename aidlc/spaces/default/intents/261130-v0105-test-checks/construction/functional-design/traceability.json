@@ -1,0 +1,35 @@
+{
+  "stage": "functional-design",
+  "upstream_ids": [
+    "FR1.1", "FR1.2", "FR1.3", "FR1.4",
+    "FR2.1", "FR2.2",
+    "FR3.1", "FR3.2",
+    "FR4.1", "FR4.2",
+    "FR5.1", "FR5.2", "FR5.3",
+    "FR6.1", "FR6.2",
+    "FR7.1", "FR7.2"
+  ],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "BR1.1, BR1.2, BR1.3" },
+    { "id": "FR1.2", "status": "OK", "target": "BR1.4" },
+    { "id": "FR1.3", "status": "OK", "target": "BR1.5" },
+    { "id": "FR1.4", "status": "OK", "target": "BR1.5" },
+    { "id": "FR2.1", "status": "OK", "target": "BR2.1, BR2.2" },
+    { "id": "FR2.2", "status": "OK", "target": "BR2.1" },
+    { "id": "FR3.1", "status": "OK", "target": "BR3.1" },
+    { "id": "FR3.2", "status": "OK", "target": "BR3.1" },
+    { "id": "FR4.1", "status": "OK", "target": "BR4.1" },
+    { "id": "FR4.2", "status": "OK", "target": "BR4.1" },
+    { "id": "FR5.1", "status": "OK", "target": "BR5.1" },
+    { "id": "FR5.2", "status": "OK", "target": "BR5.1, BR5.2" },
+    { "id": "FR5.3", "status": "OK", "target": "BR5.3" },
+    { "id": "FR6.1", "status": "OK", "target": "BR6.1" },
+    { "id": "FR6.2", "status": "OK", "target": "BR6.2" },
+    { "id": "FR7.1", "status": "OK", "target": "BR7.1" },
+    { "id": "FR7.2", "status": "OK", "target": "BR7.2" }
+  ],
+  "reverse": [
+    { "id": "BR8.1", "status": "N/A", "target": "NFR1・NFR2・NFR4・NFR6 の規則" },
+    { "id": "BR8.2", "status": "N/A", "target": "NFR3 の品質の関門" }
+  ]
+}
