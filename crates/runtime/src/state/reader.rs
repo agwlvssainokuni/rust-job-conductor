@@ -183,12 +183,6 @@ fn parse_state_raw_for(
     Ok(Some(walk(&table, expected_run_id)?))
 }
 
-/// 引数なしの検査(run ID なしの期待)。単体テストが使う。
-#[cfg(test)]
-fn parse_state(bytes: &[u8]) -> Result<Option<PipelineState>, ParseFailure> {
-    parse_state_raw_for(bytes, None).map(|s| s.filter(|s| !s.completed))
-}
-
 const TOP_KEYS: [&str; 10] = [
     "format_version",
     "run_id",
@@ -393,6 +387,11 @@ fn as_time(value: &toml::Value) -> Result<Timestamp, ParseFailure> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 引数なしの検査(run ID なしの期待)。単体テストが使う。
+    fn parse_state(bytes: &[u8]) -> Result<Option<PipelineState>, ParseFailure> {
+        parse_state_raw_for(bytes, None).map(|s| s.filter(|s| !s.completed))
+    }
 
     const VALID: &str = r#"
 format_version = 1
