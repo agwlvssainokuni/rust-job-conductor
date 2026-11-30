@@ -291,4 +291,5 @@ cargo llvm-cov --workspace --locked --ignore-filename-regex 'bin/conductor-(cli-
 - R-02: Windows で `metadata` の大きさが追い付かず、`--await-log` が上限に当たるかは、CI の windows で初めて分かる。Build and Test で CI の `test`(windows)と `coverage` を確かめる。当たったら、上の「R-02 の注意」の直し方に従う。
 - 5 回の計測は、ローカルの macOS だけで行った。CI(ubuntu、macos、windows、`msrv-test`、`coverage`)は、Build and Test で確かめる(functional-spec の 2.3 の 3)。
 - タグ `v0.10.5` とリリースの下書きは、この段階では作っていない。
+- コード生成のレビューの R-01(人の承認の上で残す): `spec_numbers.rs` の `ATTEMPT_REASONS` は固定の並び。実装に試行の理由を足しても、並びを直さない限りテストは落ちない。理由を足すときは、この並びと仕様書(R10・R12・L12)を一緒に直す。
 - この段階で直すべき問題は残っていない。
