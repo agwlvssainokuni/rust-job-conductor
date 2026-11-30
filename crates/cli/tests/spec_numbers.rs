@@ -13,7 +13,8 @@
 // limitations under the License.
 
 //! 仕様書(`docs/spec/rust/`、`docs/spec/language-agnostic/`)に書いた数が、実装と一致すること
-//! (v0.10.3 の FR3.1〜FR3.3、BR3.1〜BR3.5)。
+//! (v0.10.3 の FR3.1〜FR3.3、BR3.1〜BR3.5。v0.10.5 の BR4.1 で試行の理由を名前で突き合わせ、
+//! BR5.1〜BR5.3 で誤りの種類とコマンドの数を足した)。
 //!
 //! 実装の値は、ソースとデモのスクリプトを文字列として読んで数える(本番のコードは変えない)。
 //! 仕様書は、決まった場所(見出し・文・表)を必ず見て、さらに全体を手がかりの語で探す。
@@ -440,35 +441,37 @@ fn bound_numbers(line: &str, clues: &[Clue], unit: &str) -> Vec<(usize, u32)> {
 const WALK_SRC: &str = "crates/core/src/definition/walk/mod.rs";
 const STATE_READER_SRC: &str = "crates/runtime/src/state/reader.rs";
 
-/// `crates/runtime/src/error.rs` の `mod reason` の `pub const` のうち、直前の `///` の行に
-/// 「試行」を含むものの名前。
-fn attempt_reasons() -> Vec<String> {
-    let rel = "crates/runtime/src/error.rs";
+const RUNTIME_ERROR_SRC: &str = "crates/runtime/src/error.rs";
+
+/// 試行の誤りの理由の名前(期待する並び。v0.10.5 の BR4.1)。
+/// 実装(`mod reason` の `pub const`)と仕様書の両方に、各名前があることを確かめる。
+const ATTEMPT_REASONS: [&str; 3] = ["NO_ATTEMPT", "BAD_TIME", "UNFINISHED_ATTEMPT"];
+
+/// `crates/runtime/src/error.rs` の `mod reason {` から `}` だけの行までにある、`pub const` の名前。
+fn reason_consts() -> Vec<String> {
+    let rel = RUNTIME_ERROR_SRC;
     let doc = read_doc(rel);
     let Some(start) = doc.lines.iter().position(|l| l.contains("mod reason {")) else {
         panic!("{rel} に `mod reason` が無い(実装の値を取れない)");
     };
     let mut names = Vec::new();
-    for i in start + 1..doc.lines.len() {
-        let t = doc.lines[i].trim();
+    for line in &doc.lines[start + 1..] {
+        let t = line.trim();
         if t == "}" {
             break;
         }
         let Some(rest) = t.strip_prefix("pub const ") else {
             continue;
         };
-        let prev = doc.lines[i - 1].trim();
-        if prev.starts_with("///") && prev.contains("試行") {
-            let name: String = rest
-                .chars()
-                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-                .collect();
-            names.push(name);
-        }
+        let name: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect();
+        names.push(name);
     }
     assert!(
         !names.is_empty(),
-        "{rel} の試行の理由が 0 個(実装の値を取れない)"
+        "{rel} の `mod reason` の `pub const` が 0 個(実装の値を取れない)"
     );
     names
 }
@@ -741,8 +744,16 @@ fn 試行のキーの数は_仕様書と実装で一致する() {
 #[test]
 fn 試行の誤りの理由の数と名前は_仕様書と実装で一致する() {
     let mut c = Checker::new("試行の誤りの理由");
-    let reasons = attempt_reasons();
+    let reasons = ATTEMPT_REASONS;
     let expected = reasons.len() as u32;
+    let consts = reason_consts();
+    for name in reasons {
+        if !consts.iter().any(|k| k == name) {
+            c.fail(format!(
+                "{RUNTIME_ERROR_SRC}: 期待する理由の名前 `{name}` が `mod reason` の `pub const` に無い"
+            ));
+        }
+    }
     let quoted: Vec<String> = reasons.iter().map(|r| format!("`{r}`")).collect();
     let docs = spec_docs();
     let r10 = doc_named(&docs, &format!("{R}/10-errors-and-exit-codes.md"));
@@ -753,7 +764,7 @@ fn 試行の誤りの理由の数と名前は_仕様書と実装で一致する(
         .count();
     if rows as u32 != expected {
         c.fail(format!(
-            "{}: 状態の文の表で理由の名前を含む行が {rows} 行、実装は {expected} 個({})",
+            "{}: 状態の文の表で理由の名前を含む行が {rows} 行、期待は {expected} 個({})",
             r10.rel,
             reasons.join("・")
         ));
@@ -762,7 +773,10 @@ fn 試行の誤りの理由の数と名前は_仕様書と実装で一致する(
     for doc in [r10, r12] {
         for q in &quoted {
             if !doc.lines.iter().any(|l| l.contains(q.as_str())) {
-                c.fail(format!("{}: 実装の理由の名前 {q} が仕様書に無い", doc.rel));
+                c.fail(format!(
+                    "{}: 期待する理由の名前 {q} が仕様書に無い",
+                    doc.rel
+                ));
             }
         }
     }
