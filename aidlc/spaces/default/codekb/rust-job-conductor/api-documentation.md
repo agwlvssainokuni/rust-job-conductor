@@ -1,8 +1,8 @@
 # API の文書
 
-`conductor` には、ネットワークの API(HTTP、gRPC など)は無い。外部の面は、(1) コマンドライン、(2) 定義ファイルの書式、(3) `.env` の書式、(4) ステートファイルの書式、(5) ジョブへ渡す環境変数、(6) 終了コードと標準出力・標準エラー、(7) ログのファイル、の 7 つ。内部の面は、4 クレートの公開の関数と型(8)と、cli の crate の中の口(9。この intent の対象)。この intent は外部の面を変えない。
+`conductor` には、ネットワークの API(HTTP、gRPC など)は無い。外部の面は、(1) コマンドライン、(2) 定義ファイルの書式、(3) `.env` の書式、(4) ステートファイルの書式、(5) ジョブへ渡す環境変数、(6) 終了コードと標準出力・標準エラー、(7) ログのファイル、の 7 つ。内部の面は、4 クレートの公開の関数と型(8)と、テストが使う crate の中の口(9)。仕様書の数と全文の現れ方は 10 にまとめる。この intent は外部の面を変えない。
 
-## 1. コマンドライン(`crates/cli/src/args.rs`、`types.rs`)
+## 1. コマンドライン(`crates/cli/src/args/`、`types.rs`)
 
 ```text
 conductor run      [-v] [--config <パス>] [--run-id <ID>] [--remove-on-complete] [--dry-run [--assume <ジョブID>=<終了コード>]...] <ジョブID>
@@ -16,111 +16,92 @@ conductor convert  <ファイル> --to <yaml|toml>
 conductor --help | -h | --version | -V
 ```
 
-- コマンドは 8 つ(`CommandKind::ALL`、`types.rs`)。
-- オプションは 13(`args.rs` の `Opt` と表 `OPTIONS`)。綴り、値の有無、許すコマンドは表の 1 か所に持つ。`--name value` と `--name=value` の両方を受け付ける。`--` 以降は位置引数。`-h`・`-V` は `--` より前ならほかの誤りより先に処理する。
-- 「使えない」と「重複」の検査の順は表 `CHECKS`(25 行。仕様書 04 章 4.2 の 6・7 の順)。誤りは最初の 1 つだけを報告する。
-- `--follow` は `watch` だけ。`--interval <秒>` は `--follow` と一緒のときだけで、1〜3600 の整数(数字だけ)、既定 2(`types.rs:215-219`)。
-- `--format` は `text`(既定)・`mermaid`・`dot`。`--run-id` は空か `RunId` の規則。`--assume` は `--dry-run` と一緒のときだけ、0〜255、同じジョブIDの重複は誤り。
-- 位置引数: `run`・`pipeline`・`convert` は必須、`validate`・`graph`・`init` は省略可、`watch`・`reset` は書けない(`operand_rule`)。
-- 使い方の誤り(`UsageErrorKind`、8 種): `UnknownCommand`、`MissingArgument`、`UnexpectedArgument`、`UnknownOption`、`OptionNotAllowed`、`MissingValue`、`InvalidValue`、`UnknownJob`。表示に入力の値は含めない(対象はオプションの綴りか固定の語)。
-- 使い方の全文(英日)は `report/messages.rs` の `USAGE`。
-- `--version` は `conductor <版>`(今は `conductor 0.10.3`。期待値は `crates/cli/tests/binary_basic.rs:267`)。
-
-### `watch --follow` の契約(`crates/cli/src/aux_commands.rs`、`crates/core/src/flow/activity.rs`)
-
-| 項目 | 動き |
-|------|------|
-| 準備 | 最初にシグナルの準備(失敗は 70)。定義は検証せず、`run_id_env` だけをゆるく読む |
-| 1 回分 | 合図を見る → `read_state_raw` → 有れば今の時刻で表を描く → 終わりの判定 → `--interval` 秒待つ |
-| 描き方 | UNIX 系で標準出力が端末なら、1 回目から毎回 `ESC[H ESC[2J`。ほかは 2 回目から空の 1 行 |
-| 終わり | 完了・止まった・消えた(2 回続けて無い)・中断で 0。`Unreadable` が 3 回続く、ほかの誤り、標準出力に書けないで 65 |
+- コマンドは 8 つ(`CommandKind`、`crates/cli/src/types.rs:53`。公開の `ALL: [CommandKind; 8]` は `:68`)。
+- オプションは 13(`args/options.rs` の `Opt` と表 `OPTIONS`)。検査の順は表 `CHECKS`。誤りは最初の 1 つだけを報告する。
+- `--interval <秒>` は `--follow` と一緒のときだけ、1〜3600、既定 2(`types.rs:215-219`)。`--format` は `text`・`mermaid`・`dot`(`GraphFormat`、`types.rs:148`)。
+- 使い方の誤り(`UsageErrorKind`、`types.rs:267`、8 種): `UnknownCommand`、`MissingArgument`、`UnexpectedArgument`、`UnknownOption`、`OptionNotAllowed`、`MissingValue`、`InvalidValue`、`UnknownJob`。終了コード 68。
+- `--help`・`-h`: 使い方の全文を標準出力に出して 0。全文は `crates/cli/src/report/messages.rs:73-145` の `USAGE: Text { en, ja }`(英語 34 行、日本語 33 行。末尾は改行)。出力は `report/render.rs:348-350` の `help()` = `USAGE.get(言語)` そのもの。使い方の誤りでは、誤りの行 + 空行 + 同じ全文を標準エラーへ(`report/lines.rs:108` の `usage_text`)。
+- `--version`: `conductor <版>`(今は `conductor 0.10.4`。期待値は `crates/cli/tests/binary_basic.rs:267`)。
 
 ## 2. 定義ファイル(TOML。`crates/core/src/definition/`)
 
-| 場所 | キー | 型と規則 |
+| 場所 | キー | 数(表) |
 |------|------|----------|
-| 根 | `format_version` | 整数。1 だけ |
-| 根 | `pipeline` | テーブル(1 つ) |
-| 根 | `job` | テーブルの配列(1 つ以上) |
-| `[pipeline]` | `name`、`description`、`run_id_env`、`remove_on_complete`、`env`、`env_file`、`retry`、`log_dir`、`unset_env` | 9 つ(`PIPELINE_KEYS`) |
-| `[[job]]` | `id`、`command`、`warning_exit_codes`、`success_exit_codes`、`transitions`、`retry`、`env`、`env_file`、`unset_env` | 9 つ(`JOB_KEYS`) |
-| 遷移 | `on`(`success`・`warning`)、`next`(後ろのジョブIDか `@end`) | 2 つ(`TRANSITION_KEYS`) |
-| `[job.retry]`・`[pipeline.retry]` | `exit_codes`、`max`、`interval`、`multiplier`、`max_interval` | 5 つ(`RETRY_KEYS`。`walk/retry.rs`)。ジョブの `retry = false` で打ち消し |
+| 根 | `format_version`、`pipeline`、`job` | 3(`ROOT_KEYS`) |
+| `[pipeline]` | `name`、`description`、`run_id_env`、`remove_on_complete`、`env`、`env_file`、`retry`、`log_dir`、`unset_env` | 9(`PIPELINE_KEYS`、`walk/mod.rs:56`) |
+| `[[job]]` | `id`、`command`、`warning_exit_codes`、`success_exit_codes`、`transitions`、`retry`、`env`、`env_file`、`unset_env` | 9(`JOB_KEYS`、`walk/mod.rs:67`) |
+| 遷移 | `on`、`next` | 2 |
+| `[job.retry]`・`[pipeline.retry]` | `exit_codes`、`max`、`interval`、`multiplier`、`max_interval` | 5(`RETRY_KEYS`、`walk/retry.rs`) |
 
-- キーの表は private の `const`(`walk/mod.rs:47-70`、`walk/retry.rs:34`)。許されないキーは `unknownKey`。
-- 誤りの種類は `DefinitionErrorKind` の 34 種(`crates/core/src/error.rs`)。表示は `<ファイル>:<行>: <種類>: <理由>`。誤りはすべて集め、位置の順に返す。
-- 大きさの上限 1 MiB、入れ子 32 段。
+誤りは `DefinitionErrorKind` の 34 種(`crates/core/src/error.rs:34`)。表示は `<ファイル>:<行>: <種類>: <理由>`。大きさの上限 1 MiB、入れ子 32 段。
 
-## 3. `.env` の書式(`crates/core/src/envfile/parse.rs`)
+## 3. `.env` の書式
 
-- `KEY=VALUE` の行、`#` のコメント、空行、単引用符・二重引用符(エスケープは `\n`、`\r`、`\t`、`\"`、`\\` だけ)。展開しない。上限 1 MiB、10,000 項目。UTF-8 だけ。
-- 誤りは `EnvFileErrorKind` の 14 種。表示は最大 20 件と残りの件数。値は表示しない。
-- `required = false` のファイルが無いだけなら誤りでも警告でもない。
+`KEY=VALUE`、`#` のコメント、引用符。展開しない。上限 1 MiB、10,000 項目。誤りは `EnvFileErrorKind` の 14 種(`crates/core/src/envfile/mod.rs:74`)。
 
 ## 4. ステートファイル(TOML。`crates/runtime/src/state/`)
 
-- 場所: 定義ファイルと同じディレクトリの `<定義ファイル名>.state`、run ID があれば `<定義ファイル名>.<run-id>.state`。
-- 最上位のキー 10(`TOP_KEYS`)、ジョブのキー 5(`JOB_KEYS`)、試行のキー 2(`ATTEMPT_KEYS`。`started_at`、`ended_at`)。時刻は UTC の RFC 3339。表は `state/reader.rs` の private。
-- 読み取りは厳格(知らないキー、型、状態と終了コードの不整合、試行の欠け・未完、時刻の書式、run ID の不一致は 65)。書き込みは原子的。
-- `StateErrorKind`: `Unreadable`、`TooLarge`、`Corrupt`、`VersionMismatch`、`WriteFailed`、`RemoveFailed`。
+- 場所: `<定義ファイル名>.state`、run ID があれば `<定義ファイル名>.<run-id>.state`。
+- キー: 最上位 10(`TOP_KEYS`)、ジョブ 5(`JOB_KEYS`)、試行 2(`ATTEMPT_KEYS`)。読み取りは厳格、書き込みは原子的。
+- `StateErrorKind`(6 種、`crates/runtime/src/error.rs:52`): `Unreadable`、`TooLarge`、`Corrupt`、`VersionMismatch`、`WriteFailed`、`RemoveFailed`。終了コード 65。理由の文は `error.rs` の `mod reason`(27 個。試行の 3 つは `NO_ATTEMPT` 124、`BAD_TIME` 126、`UNFINISHED_ATTEMPT` 128)。
+- `CommandErrorKind`(2 種、`error.rs:25`)、`MismatchKind`(3 種、`crates/core/src/consistency.rs:21`)、`CreateError`(5 種、`crates/runtime/src/file_create.rs:39`)。
 
 ## 5. ジョブへ渡す環境変数
 
-- 親の環境を引き継ぎ、`unset_env` の名前を除いてから、`[pipeline].env_file` < `[pipeline.env]` < `[job].env_file` < `[job.env]` < 自動の変数、の順に足す。
-- 自動の変数: `CONDUCTOR_PIPELINE`、`CONDUCTOR_JOB_ID`、`CONDUCTOR_RUN_ID`(run ID があるときだけ)、`CONDUCTOR_ATTEMPT`。
+親の環境から `unset_env` を除き、`[pipeline].env_file` < `[pipeline.env]` < `[job].env_file` < `[job.env]` < 自動の変数(`CONDUCTOR_PIPELINE`、`CONDUCTOR_JOB_ID`、`CONDUCTOR_RUN_ID`、`CONDUCTOR_ATTEMPT`)の順に足す。
 
 ## 6. 終了コードと出力(`crates/cli/src/exit.rs`、`report/`)
 
 | コード | 意味 |
 |--------|------|
-| 0 | 成功、警告、スキップ、補助のコマンドの成功、`watch --follow` の完了・止まった・消えた・中断 |
-| ジョブの値 | エラーのジョブの終了コード(0〜255 に合わせる。エラーで 0 になるなら 1) |
+| 0 | 成功、警告、スキップ、補助のコマンドの成功、`--help`、`--version`、`watch --follow` の完了・止まった・消えた・中断 |
+| ジョブの値 | エラーのジョブの終了コード(0〜255 に合わせる。0 になるなら 1) |
 | 1 | 成功コードに含まれない 0 |
 | 64 | 定義の誤り(`.env`、command、`unset_env` の重なりを含む) |
-| 65 | ステートの誤り、標準出力に書けない、`init` が作れない |
+| 65 | ステートの誤り、食い違い、標準出力に書けない、`init` が作れない |
 | 66 | 拒否(順序外) |
-| 67 | 変換の誤り |
+| 67 | 変換の誤り(`ConversionErrorKind` 6 種、`crates/converter/src/error.rs:41`) |
 | 68 | 使い方の誤り |
 | 69 | `init` の作る先が既にある |
 | 70 | 内部の誤り(パニック、シグナルの準備の失敗) |
 | 127 | 起動できなかった(ログのファイルを作れなかったときを含む) |
 | 128 + 番号 | シグナルによる終了、または中断 |
 
-- 表示は `DisplayEvent` の水準で出し先が決まる: Error(19 種)と Notice(5 種)は常に標準エラー、Verbose(5 種)は `-v` のときだけ標準エラー、Output(8 種)は標準出力(`watch` の表、`graph` の図、`--dry-run` の計画、`init -` のひな形、`--help`、`--version`)。`convert` の結果は流れが標準出力へ書く。
-- 接頭辞: `conductor: error: `、`conductor: warning: `(`EnvWarnings`・`ResetAllKept`・ログの 2 つ。前の 2 つは水準が Error)、`conductor: retry: `、`[conductor] `(Verbose)。
-- 色(ANSI)は `watch` の表だけで、UNIX 系の端末かつ `NO_COLOR` が未設定・空のとき。
-- 表示の言語は `LC_ALL` → `LC_MESSAGES` → `LANG` の最初の空でない値で決める(`ja` で始まれば日本語)。`--version` とシグナルの準備の失敗は言語を判定しない。
+表示の水準: Error と Notice は常に標準エラー、Verbose は `-v` のときだけ標準エラー、Output は標準出力。言語は `LC_ALL` → `LC_MESSAGES` → `LANG`(`ja` で始まれば日本語)。
 
-## 7. ログのファイル(`crates/runtime/src/log.rs`)
+## 7. ログのファイル(`crates/runtime/src/log.rs`、`runner.rs`)
 
-- 名前: `<safe_log_stem(ジョブID)>.<format_compact(開始の時刻)>.<試行の番号>.log`。衝突は `-2`〜`-1000`。UNIX 系は 0600。`conductor` は消さない。
-- 作れなければ起動せず 127。書き込みの失敗と終了後 2 秒の待ち切れは警告の 1 行。
+- 名前: `<safe_log_stem(ジョブID)>.<format_compact(開始の時刻)>.<試行の番号>.log`。UNIX 系は 0600。`conductor` は消さない。
+- `run_job` は `(JobExecution, LogOutcome)` を返す。`LogOutcome { log_not_created, write_failed, output_cut_short }`(どれも `Option<PathBuf>`)。作れなければ起動せず 127(`log_not_created`)。ファイルへの書き込みの失敗は `write_failed`。子の終了の後、写すスレッドの終わりを `DRAIN_LIMIT`(2 秒、`runner.rs:48`)まで待ち、待ち切れたら `output_cut_short`(cli は `LogOutputCutShort` の警告の 1 行を出す。終了コードは変わらない)。
 
 ## 8. ライブラリの公開の口(4 クレート)
 
 | クレート | 公開の口 |
 |----------|----------|
-| conductor-core(`lib.rs`) | `load_definition`、`parse_definition`、判断(`decide_from_state`、`classify_and_decide`、`resume_point_on_interrupt`、`retry_decision`)、記録(`initial_state`、`apply_*`)、試行(`start_attempt`、`end_attempt`、`cancel_attempt`)、`pipeline_activity`、`check_consistency`、`.env`(`parse_env_file`、`merge_env`、`env_file_refs`、`summarize_errors`、`check_unset_conflicts`)、時刻、`graph`、`plan_pipeline`・`plan_run`、`RunId`、`escape_display`、誤りの種類 |
-| conductor-runtime(`lib.rs`) | `check_command`、`run_job`、`now`、`open_log_file`・`safe_log_stem`、`wait_for`、`load_env_files`、ステートの読み書きと削除、`create_file` |
-| conductor-converter(`lib.rs`) | `convert`、`convert_text` |
-| conductor-cli(`lib.rs:107-111`) | `run_cli`、`run_cli_with`、`install_panic_hook`、trait `Runtime`・`Sink`・`Env`・`Signals` と本番の実装、`Deps`、`SignalError` |
+| conductor-core | `load_definition`、`parse_definition`、判断・記録・試行の関数、`pipeline_activity`、`check_consistency`、`.env` の関数、時刻、`graph`、`plan_pipeline`・`plan_run`、`RunId`、`escape_display`、誤りの種類(`DefinitionErrorKind`、`EnvFileErrorKind`、`MismatchKind`) |
+| conductor-runtime | `check_command`、`run_job`、`LogTarget`・`LogOutcome`、`now`、`open_log_file`・`safe_log_stem`、`wait_for`、`load_env_files`、ステートの読み書きと削除、`create_file`、誤りの型(`CommandErrorKind`、`StateErrorKind`、`CreateError`)。`DRAIN_LIMIT` と `mod reason` は crate の中だけ |
+| conductor-converter | `convert`、`convert_text`、`ConversionError`・`ConversionErrorKind` |
+| conductor-cli | `run_cli`、`run_cli_with`、`install_panic_hook`、trait `Runtime`・`Sink`・`Env`・`Signals` と本番の実装、`Deps`、`SignalError` |
 
-`definition::walk` は core の private で、`walk::walk` だけを `definition/mod.rs:69` が呼ぶ。core の統合テストは `parse_definition`・`load_definition` を通して `walk` を試す。
+## 9. テストが使う crate の中の口
 
-## 9. cli の crate の中の口(この intent が保つもの)
+- cli の `src/tests/`(単体テスト)は `crate::args::parse_args`、`crate::report::{DisplayEvent, Reporter, StateContext, ResultDetail, FramePrefix, escape_name, escape_full}`、`crate::report::messages::*`(`USAGE` を含む)、`crate::report::{graph_text, graph_mermaid, graph_dot, plan_text, init_template}`、`crate::types::*`、`crate::exit::*`、`crate::deps::{Env, Sink}` を使う。
+- cli の統合テスト(`tests/`)は、公開の口(`run_cli_with` と差し替え口)、実バイナリ、リポジトリのファイル(文字列として読む)だけを使う。`UsageErrorKind`・`USAGE` などの crate の中の値は、統合テストからはソースの文字列でしか取れない。
+- runtime の `mod tests` は `runner.rs` の private の `wait_loop`・`copy_stream`・`wait_copiers`・`Shared` を直接試す。統合テスト(`runner_log.rs`)は公開の `run_job` だけを使う。
 
-cli の `args` と `report` は private のモジュール(`lib.rs:90`、`:99`)で、外のクレートと統合テストからは見えない。中の `pub`・`pub(crate)` は crate の中のパスで使われる。分けても、次のパスで今の名前が引けること(`pub use`)。
+## 10. 仕様書の中の数と全文(この intent の B-1・B-2)
 
-| パス | 項目 |
-|------|------|
-| `crate::args::parse_args` | `pub fn parse_args<I>(args: I) -> Result<ParsedArgs, UsageError>` |
-| `crate::report::DisplayEvent` | 37 変種の列挙と `level()` |
-| `crate::report::Reporter` | `new(env, verbose)`、`language()`、`color_enabled()`、`show(sink, event) -> bool`、`render(event) -> String` |
-| `crate::report::StateContext` | 5 変種と `for_read(Option<&RunId>)` |
-| `crate::report::ResultDetail` | 4 変種 |
-| `crate::report::FramePrefix` | 3 変種と `for_frame(clear, n)`、`text()` |
-| `crate::report::{escape_name, escape_full}` | `pub(crate)`。64 文字で切る/切らない |
-| `crate::report::push_line`(子からは `super::push_line`) | `pub(crate)` |
-| `crate::report::{messages, graph_text, graph_mermaid, graph_dot, plan_text, init_template}` | 子モジュール(`messages` は `pub(crate)`) |
+行は `946c009`。`R` = `docs/spec/rust/`、`L` = `docs/spec/language-agnostic/`。
 
-使う場所の一覧は `component-inventory.md` の `cli::report`・`cli::args`。
+| 数 | 実装 | 仕様書の主な現れ方 |
+|----|------|--------------------|
+| 使い方の誤り 8 | `UsageErrorKind`(`cli/src/types.rs:267`) | R10:222「(8 種)」、R08:111 の 4.2 の表(115-122、8 行)、L10:232「8 種:」、L08:113 の表(117-124)、L11:784(AC-348)「8 種類」 |
+| ステートの誤り 6 | `StateErrorKind`(`runtime/src/error.rs:52`) | R10:139、R08:187 の表(193-198)、R06:325-330 の表、L10:156、L08:199-204、L06:418-423 |
+| 変換の誤り 6 | `ConversionErrorKind`(`converter/src/error.rs:41`) | R10:181、R02:157(同じ行に版の注記)、R09:303 と表 307-312、R08:256-261、L10:194、L09:400 と表 404-409、L08:269-274 |
+| `command` の誤り 2 | `CommandErrorKind`(`runtime/src/error.rs:25`) | R10:137、R08:184-185、L10:154、L08:188-189 |
+| ファイルの作成の誤り 5 | `CreateError`(`runtime/src/file_create.rs:39`) | R10:142、L10:150、L06:616 と表 620-624。R08・L08 の 4.13 の表は成功の行などが混ざる(R08 は本体 370-377 の 8 行) |
+| 食い違い 3 | `MismatchKind`(`core/src/consistency.rs:21`) | R10:141、L10:158、R08・L08 の 4.6 の表(`MISMATCH` の行 + 3 行) |
+| コマンド 8 | `CommandKind`(`cli/src/types.rs:53`、`ALL` 68) | R04:10「8 つ」と「v0.8.0 以前は 6 つ」が同じ行、R04:107「8 コマンド(v0.8.0 以前は 6 コマンド)」、R12:254、L04:8、L04:125、L12:280 |
+| 試行の理由 3 | `mod reason` の `NO_ATTEMPT`・`BAD_TIME`・`UNFINISHED_ATTEMPT`(`runtime/src/error.rs:124-128`) | R10:168-170(名前つきの表の行)、R12:200(名前)、L12:224「試行の 3 つの理由」(名前なし) |
+
+`--help` の全文: R08:519「## 8. 使い方(`--help`)全文」の 8.1 英語(` ```text ` 527-562)と 8.2 日本語(566-600)、L08:544 の 8.1(552-587)と 8.2(591-625)。4 つのブロックの中身は、`USAGE.en`・`USAGE.ja` と 1 文字も違わない(`946c009` で比べた)。前置きの版の履歴(v0.9.x、v0.8.0 以前)は 8.1 の前の文にあり、ブロックの中には無い。
