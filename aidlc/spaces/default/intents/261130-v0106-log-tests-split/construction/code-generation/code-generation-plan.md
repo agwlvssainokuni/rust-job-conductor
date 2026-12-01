@@ -145,44 +145,44 @@
 
 ### Step 6: `run_job_with_retry` を分ける(FR4.1、BR4.1、BR4.4、BR4.5)
 
-- [ ] `crates/cli/src/step.rs` に、`functional-spec.md` の 4.2 の `Attempt`、`job_log_dir`、`begin_attempt`、`run_attempt`、`wait_before_retry` を、private で置く。引数はどれも 7 個以下。`#[allow]` は足さない。
-- [ ] 中身の行は移すだけにして、時計・書き込み・表示の順を変えない。文書コメントは、元の関数の説明を、それぞれの関数に分けて写す(規則の番号を残す)。
-- [ ] 次を走らせる。
+- [x] `crates/cli/src/step.rs` に、`functional-spec.md` の 4.2 の `Attempt`、`job_log_dir`、`begin_attempt`、`run_attempt`、`wait_before_retry` を、private で置く。引数はどれも 7 個以下。`#[allow]` は足さない。
+- [x] 中身の行は移すだけにして、時計・書き込み・表示の順を変えない。文書コメントは、元の関数の説明を、それぞれの関数に分けて写す(規則の番号を残す)。
+- [x] 次を走らせる。
   - `cargo test -p conductor-cli --test flow_retry --locked`
   - `cargo test -p conductor-cli --test flow_run --locked`
   - `cargo test -p conductor-cli --test flow_pipeline --locked`
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- [ ] `run_job_with_retry` の本体が 60 行以下であることを、`cargo fmt` の後の行番号で確かめて記録する。超えたら、止めて報告する(上限を黙って緩めない)。
-- [ ] コミット: `cli: run_job_with_retry を分ける`
+- [x] `run_job_with_retry` の本体が 60 行以下であることを、`cargo fmt` の後の行番号で確かめて記録する。超えたら、止めて報告する(上限を黙って緩めない)。
+- [x] コミット: `cli: run_job_with_retry を分ける`
 
 ### Step 7: `Walker::deliver` を分ける(FR4.2、BR4.2、BR4.4、BR4.5)
 
-- [ ] `crates/converter/src/resolve.rs` に、`functional-spec.md` の 4.3 の `deliver_key`、`deliver_val`、`deliver_merge` と、`self` を使わない関数 `merge_maps` を、private で置く。
-- [ ] `record` と `error_at` を、段階を書き換える前に呼ぶ順を変えない。重複のときは、`next` を進めて段階を `Idle` にした後に返す。`Value` の `.clone()` を増やさない。`phase.clone()` は 1 回のまま。
-- [ ] 次を走らせる。
+- [x] `crates/converter/src/resolve.rs` に、`functional-spec.md` の 4.3 の `deliver_key`、`deliver_val`、`deliver_merge` と、`self` を使わない関数 `merge_maps` を、private で置く。
+- [x] `record` と `error_at` を、段階を書き換える前に呼ぶ順を変えない。重複のときは、`next` を進めて段階を `Idle` にした後に返す。`Value` の `.clone()` を増やさない。`phase.clone()` は 1 回のまま。
+- [x] 次を走らせる。
   - `cargo test -p conductor-converter --locked`
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- [ ] `git diff` で、`resolve.rs` の `.clone()` の数が増えていないことを確かめる(`grep -c 'clone()'` の前後)。`deliver` の本体が 25 行以下であることを確かめる。結果を記録する。超えたら止めて報告する。
-- [ ] コミット: `converter: Walker::deliver を分ける`
+- [x] `git diff` で、`resolve.rs` の `.clone()` の数が増えていないことを確かめる(`grep -c 'clone()'` の前後)。`deliver` の本体が 25 行以下であることを確かめる。結果を記録する。超えたら止めて報告する。
+- [x] コミット: `converter: Walker::deliver を分ける`
 
 ### Step 8: `run_pipeline` を分ける(FR4.3、BR4.3、BR4.4、BR4.5)
 
-- [ ] `crates/cli/src/pipeline.rs` に、`functional-spec.md` の 4.4 の `enter_pipeline`、`skip_job`、`run_job_arm`、`interrupt_between_jobs` を、private で置く。腕の関数は `std::ops::ControlFlow<i32, PipelineState>` を返す。`Run` の腕の関数の名前は `run_job_arm` にする(`Runtime::run_job` との読み違いを避ける)。
-- [ ] 判定の順(エラーか分類なし → 完了 → 合図)、表示と書き込みの順、削除の文脈を変えない。`Reject` の腕と完了を判定できないときの処理は、中身の行を変えずに残す。
-- [ ] 次を走らせる。
+- [x] `crates/cli/src/pipeline.rs` に、`functional-spec.md` の 4.4 の `enter_pipeline`、`skip_job`、`run_job_arm`、`interrupt_between_jobs` を、private で置く。腕の関数は `std::ops::ControlFlow<i32, PipelineState>` を返す。`Run` の腕の関数の名前は `run_job_arm` にする(`Runtime::run_job` との読み違いを避ける)。
+- [x] 判定の順(エラーか分類なし → 完了 → 合図)、表示と書き込みの順、削除の文脈を変えない。`Reject` の腕と完了を判定できないときの処理は、中身の行を変えずに残す。
+- [x] 次を走らせる。
   - `cargo test -p conductor-cli --test flow_pipeline --locked`
   - `cargo test -p conductor-cli --test flow_retry --locked`
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- [ ] `run_pipeline` の本体が 45 行以下であることを確かめて記録する。超えたら止めて報告する。
-- [ ] コミット: `cli: run_pipeline を分ける`
+- [x] `run_pipeline` の本体が 45 行以下であることを確かめて記録する。超えたら止めて報告する。
+- [x] コミット: `cli: run_pipeline を分ける`
 
 ### Step 9: 全体と、直ったことの確かめ(FR2.5、BR2.4、BR6.2)
 
-- [ ] `cargo test --workspace --locked` を通す。
-- [ ] 次のコマンドを **3 回続けて** 走らせ、各回の結果(通ったか、行カバレッジ)を `code-summary.md` に書く。1 回でも落ちたら、止めて報告する(落ちたテストの名前と失敗の文を含める)。
+- [x] `cargo test --workspace --locked` を通す。
+- [x] 次のコマンドを **3 回続けて** 走らせ、各回の結果(通ったか、行カバレッジ)を `code-summary.md` に書く。1 回でも落ちたら、止めて報告する(落ちたテストの名前と失敗の文を含める)。
 
   ```bash
   cargo llvm-cov --workspace --locked --ignore-filename-regex 'bin/conductor-(cli-)?test-helper' --fail-under-lines 80 --summary-only
@@ -190,23 +190,23 @@
 
 ### Step 10: team.md のテストの数(FR5.2、BR5.1)
 
-- [ ] team.md の Testing Posture の `- テストの種類: ` で始まる行の数(core 36、runtime 16、cli 27、converter 2、12・4、1,480)を数え直し、変わった数だけを直す。見込みは `#[test]` が 1,481、ほかは変わらない。ほかの語は変えない。
-- [ ] `git diff aidlc/spaces/default/memory/team.md` が、その 1 行だけであることを確かめる。
-- [ ] コミット: `aidlc: team.md のテストの数を数え直す`
+- [x] team.md の Testing Posture の `- テストの種類: ` で始まる行の数(core 36、runtime 16、cli 27、converter 2、12・4、1,480)を数え直し、変わった数だけを直す。見込みは `#[test]` が 1,481、ほかは変わらない。ほかの語は変えない。
+- [x] `git diff aidlc/spaces/default/memory/team.md` が、その 1 行だけであることを確かめる。
+- [x] コミット: `aidlc: team.md のテストの数を数え直す`
 
 ### Step 11: 版を 0.10.6 にする(FR5.1、BR5.2)
 
-- [ ] `git show --stat f773a91` で範囲を確かめる。同じ 22 ファイルの `0.10.5` を `0.10.6` にする。`Cargo.lock` は、4 つのクレートの版の行だけを直す。
-- [ ] 次の 4 つを通す。
+- [x] `git show --stat f773a91` で範囲を確かめる。同じ 22 ファイルの `0.10.5` を `0.10.6` にする。`Cargo.lock` は、4 つのクレートの版の行だけを直す。
+- [x] 次の 4 つを通す。
   - `cargo build --locked`
   - `cargo test --workspace --locked`
   - `cargo fmt --all -- --check`
   - `cargo clippy --workspace --all-targets --locked -- -D warnings`
-- [ ] コミット: `版を 0.10.6 にする`
+- [x] コミット: `版を 0.10.6 にする`
 
 ### Step 12: まとめと記録
 
-- [ ] `code-summary.md` に次のことを書く。
+- [x] `code-summary.md` に次のことを書く。
   - 変えたファイルとコミット
   - 手での確かめ(98)の結果
   - 判定の順のテストの効くことの確かめ
@@ -214,4 +214,4 @@
   - `.clone()` の数の前後
   - 3 回の計測の結果とテストの数
   - 残した事項(`windows_demo.rs` の場面 15、`signals_real.rs:64`、`run_individual`、`report/messages.rs`)
-- [ ] `traceability.json` を書く。形は v0.10.5 と同じで、`upstream_ids` には FR・NFR・BR を入れる。`aidlc engine sensor-traceability` で pass になることを確かめる。
+- [x] `traceability.json` を書く。形は v0.10.5 と同じで、`upstream_ids` には FR・NFR・BR を入れる。`aidlc engine sensor-traceability` で pass になることを確かめる。

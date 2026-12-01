@@ -1,0 +1,277 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR1.5",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR2.4",
+    "FR2.5",
+    "FR3.1",
+    "FR3.2",
+    "FR4.1",
+    "FR4.2",
+    "FR4.3",
+    "FR4.4",
+    "FR4.5",
+    "FR5.1",
+    "FR5.2",
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR2.1",
+    "BR2.2",
+    "BR2.3",
+    "BR2.4",
+    "BR3.1",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR4.5",
+    "BR4.6",
+    "BR5.1",
+    "BR5.2",
+    "BR6.1",
+    "BR6.2"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "FR1.3",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "FR1.4",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "FR1.5",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "crates/cli/tests/binary_log.rs"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "crates/cli/tests/binary_log.rs"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "crates/cli/tests/binary_log.rs"
+    },
+    {
+      "id": "FR2.4",
+      "status": "OK",
+      "target": "crates/cli/tests/bin_support/mod.rs"
+    },
+    {
+      "id": "FR2.5",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/code-summary.md"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "docs/spec/rust/11-quality-and-build.md"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "docs/spec/rust/11-quality-and-build.md"
+    },
+    {
+      "id": "FR4.1",
+      "status": "OK",
+      "target": "crates/cli/src/step.rs"
+    },
+    {
+      "id": "FR4.2",
+      "status": "OK",
+      "target": "crates/converter/src/resolve.rs"
+    },
+    {
+      "id": "FR4.3",
+      "status": "OK",
+      "target": "crates/cli/src/pipeline.rs"
+    },
+    {
+      "id": "FR4.4",
+      "status": "OK",
+      "target": "crates/cli/tests/flow_pipeline.rs"
+    },
+    {
+      "id": "FR4.5",
+      "status": "OK",
+      "target": "crates/cli/src/step.rs"
+    },
+    {
+      "id": "FR5.1",
+      "status": "OK",
+      "target": "crates/cli/Cargo.toml"
+    },
+    {
+      "id": "FR5.2",
+      "status": "OK",
+      "target": "aidlc/spaces/default/memory/team.md"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "crates/cli/src/pipeline.rs"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "crates/cli/src/step.rs"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": ".github/workflows/ci.yml"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "Cargo.lock"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/code-summary.md"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "crates/cli/src/bin/conductor-cli-test-helper.rs"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "crates/cli/tests/bin_support/mod.rs"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "crates/cli/tests/binary_log.rs"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "crates/cli/tests/binary_log.rs"
+    },
+    {
+      "id": "BR2.4",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/code-summary.md"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "docs/spec/rust/11-quality-and-build.md"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "crates/cli/src/step.rs"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "crates/converter/src/resolve.rs"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "crates/cli/src/pipeline.rs"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/code-summary.md"
+    },
+    {
+      "id": "BR4.5",
+      "status": "OK",
+      "target": "crates/cli/src/step.rs"
+    },
+    {
+      "id": "BR4.6",
+      "status": "OK",
+      "target": "crates/cli/tests/flow_pipeline.rs"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "aidlc/spaces/default/memory/team.md"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "crates/cli/Cargo.toml"
+    },
+    {
+      "id": "BR6.1",
+      "status": "OK",
+      "target": "crates/cli/src/pipeline.rs"
+    },
+    {
+      "id": "BR6.2",
+      "status": "OK",
+      "target": ".github/workflows/ci.yml"
+    }
+  ]
+}
