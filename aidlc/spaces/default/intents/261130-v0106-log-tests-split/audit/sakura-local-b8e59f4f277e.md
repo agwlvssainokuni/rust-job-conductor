@@ -1906,3 +1906,49 @@
 **Unit**: (missing marker)
 
 ---
+
+## Plan Approval Blocked
+**Timestamp**: 2026-12-01T23:10:47Z
+**Event**: PLAN_APPROVAL_BLOCKED
+**Guard**: plan-approval-guard
+**Reason**: plan-approval
+**Tool**: Bash
+**Target**: D=aidlc/spaces/default/intents/261130-v0105-test-checks/construction/code-generation; sed -n '/## Testing Contract/,$!p' $D/code-generation-plan.md | head -150;
+**Session**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Stage**: code-generation
+**Unit**: stage-level
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T23:11:54Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/code-generation-plan.md
+**Context**: construction > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-01T23:12:11Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/unit-test-instructions.md
+**Context**: construction > code-generation > unit-test-instructions.md
+
+---
+
+## Question Asked
+**Timestamp**: 2026-12-01T23:12:16Z
+**Event**: QUESTION_ASKED
+**Question Id**: 66e465fe
+**Question Type**: plan-approval
+**Question Chat**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Question Shows**: sha256:f5a951c1b4ddeb3ca8f1279100b9c8e72c6aac13edac9a9059a64f13c1f15d7e
+**Stage**: code-generation
+**Ask Id**: 469a768ea7d315e7a22eba06c8982395
+**Options**: ["Approve Plan","Request Changes","I'll edit the files"]
+**Question Text SHA-256**: f9130f37b257072ebbd4554a40a4fdb3e2d4ca6638e48c0ec54eb70feb460884
+**Questions File**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/code-generation/code-generation-questions.md
+
+---
