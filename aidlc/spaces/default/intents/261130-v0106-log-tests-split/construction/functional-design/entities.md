@@ -37,6 +37,21 @@ entities:
       - name: matches
         type: integer
         constraints: ディレクトリの中で形に当たる名前の数。1 のときだけ大きさを見る。0 か 2 以上なら待ち続ける
+  - name: Attempt
+    description: run_job_with_retry の 1 試行の値をまとめる private の構造体(step.rs の中。出す関数の引数を 7 個以下にするため)
+    attributes:
+      - name: env
+        type: object
+        required: true
+        constraints: merge_env の戻り値(足す環境と消す名前)
+      - name: started_at
+        type: timestamp
+        required: true
+        constraints: 試行の始めに 1 回だけ取った時刻
+      - name: number
+        type: integer
+        required: true
+        constraints: 試行の番号(retries_done + 1)
   - name: SplitFunction
     description: 分けた後に出す関数(functional-spec の 4)。すべて private で、元の関数と同じモジュールに置く
     attributes:

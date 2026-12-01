@@ -100,10 +100,14 @@ flowchart LR
 次の 2 つをどちらも満たせば、分け終わりとする。
 
 - 4.2〜4.4 の「出す関数」がすべてある。
-- 元の関数の本体(シグネチャの行から閉じ括弧の行まで。文書コメントは数えない)が、次の行数以下。
+- 元の関数の本体が、次の行数以下。
   - `run_job_with_retry`: 60 行(今 114 行)
   - `deliver`: 25 行(今 109 行)
   - `run_pipeline`: 45 行(今 99 行)
+
+行の数え方(R-02): `cargo fmt` をかけた後の、シグネチャの最初の行から閉じ括弧の行までの行の数。本体の中のコメントと空行も数える。関数の前の文書コメント(`///`)は数えない。
+
+上限に届かない見込みが計画の時点で分かったら、上限を黙って緩めない。コード生成の計画に見込みの行数と理由を書き、人の承認を経て決める。
 
 出す関数は、すべて private で、元の関数と同じファイルに置く(FR4.5)。公開の範囲、呼ぶ側、`use` の行は変えない。
 
@@ -115,6 +119,21 @@ flowchart LR
 | `begin_attempt` | 足す環境を作る、`started_at` を取る、`pending_end` があれば閉じる、`start_attempt`、`Fast` で書く | 環境と `started_at`。書き込みの失敗は `Err(i32)` |
 | `run_attempt` | ログの指定を作る、消す名前を作る、`run_job`、`ended_at` を決める(`NotStarted` なら `cancel_attempt`)、ログの警告を出す | 実行結果、ログの結果、`ended_at` |
 | `wait_before_retry` | `RetryScheduled` を知らせ、`wait` する | `WaitOutcome` |
+
+引数(R-01): clippy の既定の `too_many_arguments`(8 個以上で警告)に当たらないよう、どの関数も引数を 7 個以下にする。`#[allow]` は足さない(team.md)。そのため、試行ごとの値を 1 つの private の構造体にまとめる。
+
+```text
+struct Attempt { env: <merge_env の戻り値>, started_at: Timestamp, number: u32 }   // number = retries_done + 1
+
+job_log_dir(session) -> Option<PathBuf>                                              // 1 個
+begin_attempt(ctx, session, job, state, pending_end, number) -> Result<Attempt, i32> // 6 個
+run_attempt(ctx, session, job, line, state, log_dir, &Attempt)
+    -> (JobExecution, LogOutcome, Option<Timestamp>)                                 // 7 個
+wait_before_retry(ctx, signal, job_id, retry_number, wait_secs, last_exit_code, max)
+    -> WaitOutcome                                                                   // 7 個
+```
+
+名前と型の細かな形(参照か所有か、`log_dir` を `Option<&Path>` で渡すか)は、コード生成の計画で決める。決めた形でも 7 個以下を守る。7 個を超える形しか無いときは、値を構造体にまとめる(`wait_before_retry` なら、`RetryDecision::Retry` の 3 つの値)。`deliver_*` と `run_pipeline` の腕の関数も、同じく 7 個以下にする。
 
 `run_job_with_retry` に残すもの: ループ、3 つの可変の値(`retries_done`、`last_wait_secs`、`pending_end`)、`retry_decision`、リトライしないときの閉じと戻り、待ちの結果による分かれ(中断では `pending_end` で閉じて `NotStarted` を返す)。
 
@@ -171,7 +190,7 @@ flowchart LR
 `crates/cli/tests/flow_pipeline.rs` に 1 つ足す。分ける前に足し、今のコードで通ることを確かめる。
 
 - 名前: `最後のジョブの後に合図が立っても_完了を先に判定して_0`
-- 形: `THREE_JOBS` で、`after_job` が `c` のときに `signal.raise(15)` する。`pipeline p` を実行する。
+- 形: `THREE_JOBS` で、`after_job` が `c` のときに `signal.raise(15)` する。`pipeline p -v` を実行する(中断の行 `DisplayEvent::Interrupted` は `-v` のときだけ出るので、無いことを確かめるには `-v` が要る。R-04)。
 - 確かめること: 終了コード 0。3 つとも起動した。完了のステートが残り、再開位置が無い。標準エラーに `interrupted by signal` が無い。
 
 ### 4.6 変えないものと確かめるテスト(R-02)
@@ -187,7 +206,7 @@ flowchart LR
 | | 中断の戻り値 | `run_待機中のシグナルで_128_足す番号で終わり_エラーとして記録しない`、`u7_br3_4_待ちの途中の中断では持っていた時刻で閉じて_durable_で書く`、`u6_br1_3_リトライの待ちの中断では新しい試行を足さない` |
 | | 書き込みの失敗で起動しない | `u6_リトライの_2_回目の始まりの書き込みに失敗したら_65_で起動しない` |
 | `deliver` | `record` が段階の書き換えより前 | `read_resolve.rs` の `null_の書き方と_ほかの表せない種類`(経路の `(非文字列キー)`) |
-| | `error_at` が段階の書き換えより前 | `値がマップでないマージキーは表せない`(経路の `a.<<`)、`失敗の順_複数の文書_最上位がマップでない_値の順`(`b.<<`) |
+| | `error_at` が段階の書き換えより前 | `値がマップでないマージキーは表せない`(経路の `a.<<`)、`失敗の順_展開の上限は表せない値より先`(`b.<<`。R-03) |
 | | 重複の扱い | `エイリアスを通した重複するキーは文法の誤り` |
 | | マージの並びと優先 | `マージキーの単独と並びと優先順位`、`インラインのマップのマージキーと_マージより前の自身のキー` |
 | | 誤りの優先 | `失敗の順_文法の誤りはその後のすべてより先`、`失敗の順_同じ段の中では入力の順で最初のもの`、`入力の順で最初の表せない値を_キーの場所つきで報告する` |

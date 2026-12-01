@@ -89,8 +89,8 @@ rules:
     category: constraint
     applies_to: crates/cli/src/step.rs
     trigger: 作業のとき
-    logic: functional-spec の 4.2 の一覧の関数がすべてある
-    violation: レビューで差し戻す
+    logic: functional-spec の 4.2 の一覧の関数がすべてある。試行ごとの値は private の構造体 Attempt にまとめる。出す関数はどれも引数が 7 個以下で、#[allow] を足さない(clippy の too_many_arguments)
+    violation: CI の lint で落ちる、またはレビューで差し戻す
     source: FR4.1
   - id: BR4.2
     statement: deliver から deliver_key、deliver_val、deliver_merge のメソッドと、self を使わない関数 merge_maps を出す
@@ -109,11 +109,11 @@ rules:
     violation: レビューで差し戻す
     source: FR4.3
   - id: BR4.4
-    statement: 分け終わりは、一覧の関数がすべてあり、元の関数の本体(シグネチャから閉じ括弧まで、文書コメントを除く)が run_job_with_retry 60 行、deliver 25 行、run_pipeline 45 行以下であること
+    statement: 分け終わりは、一覧の関数がすべてあり、元の関数の本体(cargo fmt の後の、シグネチャの最初の行から閉じ括弧の行まで。本体の中のコメントと空行を含み、文書コメントを除く)が run_job_with_retry 60 行、deliver 25 行、run_pipeline 45 行以下であること
     category: validation
     applies_to: step.rs, resolve.rs, pipeline.rs
     trigger: コード生成の終わり
-    logic: IF 一覧の関数が欠ける OR 行数が上限を超える THEN 分け直す
+    logic: IF 一覧の関数が欠ける OR 行数が上限を超える THEN 分け直す。届かない見込みが計画で分かれば、上限を黙って緩めず、計画に書いて人の承認を経る
     violation: レビューで差し戻す
     source: FR4, Q1
   - id: BR4.5
@@ -125,7 +125,7 @@ rules:
     violation: レビューで差し戻す
     source: FR4.4, FR4.5, R-01, R-02
   - id: BR4.6
-    statement: flow_pipeline.rs に、最後のジョブの後に合図が立っても完了を先に判定して 0 で終わり、再開位置を書かないテストを 1 つ足す。関数を分ける前に足し、今のコードで通ることを確かめる
+    statement: flow_pipeline.rs に、最後のジョブの後に合図が立っても完了を先に判定して 0 で終わり、再開位置を書かないテストを 1 つ足す。-v つきで実行し、中断の行が出ないことも確かめる。関数を分ける前に足し、今のコードで通ることを確かめる
     category: validation
     applies_to: crates/cli/tests/flow_pipeline.rs
     trigger: run_pipeline を分ける前
