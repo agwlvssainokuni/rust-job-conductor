@@ -356,6 +356,25 @@ fn ジョブのあいだの合図は_再開位置を記録して_128_足す番�
     assert_eq!(h.runtime.ran(), ["a", "b", "c"]);
 }
 
+/// 判定の順(完了 → 合図。v0.10.6 の BR4.6)。最後のジョブの後に合図が立っても、完了を先に判定して
+/// 0 で終わり、再開位置を書かない。中断の行は `-v` のときだけ出るので、`-v` で無いことを確かめる。
+#[test]
+fn 最後のジョブの後に合図が立っても_完了を先に判定して_0() {
+    let mut h = Harness::new(THREE_JOBS);
+    *h.runtime.after_job.borrow_mut() = Some(Box::new(|id, signal| {
+        if id == "c" {
+            signal.raise(15);
+        }
+    }));
+    let out = h.run(&["pipeline", "p", "-v"]);
+    assert_eq!(out.code, 0, "{}", out.err);
+    assert_eq!(h.runtime.ran(), ["a", "b", "c"]);
+    let state = h.state_raw().expect("完了のステートが残る");
+    assert!(state.completed);
+    assert_eq!(state.resume_job_id, None, "再開位置を書かない");
+    assert!(!out.err.contains("interrupted by signal"), "{}", out.err);
+}
+
 #[test]
 fn ジョブのあいだの再開位置を書けないときは_65() {
     let mut h = Harness::new(THREE_JOBS);
