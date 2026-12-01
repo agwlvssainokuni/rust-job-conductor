@@ -83,7 +83,7 @@
 - [ ] nfr-requirements — SKIP
 - [ ] nfr-design — SKIP
 - [ ] infrastructure-design — SKIP
-- [-] code-generation — EXECUTE
+- [?] code-generation — EXECUTE
 - [ ] build-and-test — EXECUTE
 - [ ] ci-pipeline — SKIP
 
@@ -101,7 +101,7 @@
 - **Current Stage**: code-generation
 - **Next Stage**: build-and-test
 - **Status**: Running
-- **Last Updated**: 2026-12-01T23:10:25Z
+- **Last Updated**: 2026-12-01T23:40:31Z
 
 ## Session Resume Point
 - **Last Completed Stage**: functional-design
