@@ -32,10 +32,10 @@
 //! (BR1.2)。
 
 use conductor_core::{
-    Classification, EnvContext, ExecutionResult, JobDefinition, JobExecution, JobOutcome, NextStep,
-    PipelineState, RetryDecision, RunMode, SkipCause, Timestamp, apply_outcome, apply_skip,
-    cancel_attempt, classify_and_decide, end_attempt, initial_state, merge_env, retry_decision,
-    start_attempt,
+    Classification, EffectiveEnv, EnvContext, ExecutionResult, JobDefinition, JobExecution,
+    JobOutcome, NextStep, PipelineState, RetryDecision, RunMode, SkipCause, Timestamp,
+    apply_outcome, apply_skip, cancel_attempt, classify_and_decide, end_attempt, initial_state,
+    merge_env, retry_decision, start_attempt,
 };
 use std::path::{Path, PathBuf};
 
@@ -175,15 +175,12 @@ pub(crate) fn run_step(
 /// 最後の試行のログの結果を、実行結果に添えて返す(ログを作れなかった表示に使う。BR5.1)。
 ///
 /// 試行の時刻(v0.10.0 の U6。`reliability-design.md` の 2):
-/// - 試行ごとに、取った時刻で `state` に試行を足し(`start_attempt`)、起動の前に `Fast` で書く
-///   (文脈は「起動前」。BR1.1)。
-/// - 起動の前に合図が立っていた(`NotStarted`)ときは、試行を取り除く(`cancel_attempt`。BR1.3)。
-///   それ以外(終わった、起動の失敗、ログを作れずに起動しなかった)は、試行の後に時刻を取って閉じる
-///   (`end_attempt`。BR1.2)。
+/// - 試行の始め([`begin_attempt`])と、試行の実行([`run_attempt`])は、それぞれの関数の説明のとおり。
+/// - リトライしないときは、取った終わりの時刻で試行を閉じる(`end_attempt`。BR1.2)。
 /// - リトライするときは、試行の終わりの時刻をメモリ(`pending_end`)に持ち、試行を開いたまま書かずに知らせて
 ///   待つ(v0.10.0 の U7 の BR3.4。待ちの間に `watch --follow` から止まったと見えないように)。次の試行の
-///   始めに、持っていた時刻で閉じて(`end_attempt`)から新しい試行を足し、`Fast` で 1 回書く。待ちの中断では、
-///   持っていた時刻で閉じてから抜け、新しい試行を足さない(呼び出し側の `Durable` の書き込みに入る。BR1.3)。
+///   始めに、持っていた時刻で閉じる。待ちの中断では、持っていた時刻で閉じてから抜け、新しい試行を足さない
+///   (呼び出し側の `Durable` の書き込みに入る。BR1.3)。
 ///
 /// 書き込みの失敗は、表示したうえで、終了コード(65)を `Err` で返す(開始の書き込みの失敗では、起動しない)。
 fn run_job_with_retry(
@@ -193,72 +190,16 @@ fn run_job_with_retry(
     line: &CommandLine,
     state: &mut PipelineState,
 ) -> Result<(JobExecution, LogOutcome), i32> {
-    let signal: &InterruptSignal = &session.signal;
-    let path = &session.checked.base.path;
-    let run_id = session.checked.run_id.as_ref();
-    let log_dir = session
-        .checked
-        .base
-        .definition
-        .log_dir
-        .as_deref()
-        .map(|dir| resolve_log_dir(&session.checked.base.path, dir));
+    let log_dir = job_log_dir(session);
     let mut retries_done: u32 = 0;
     let mut last_wait_secs: u64 = 0;
     // リトライの待ちの間、まだ書いていない前の試行の終わりの時刻(U7 の BR3.4)。
     let mut pending_end: Option<Timestamp> = None;
     loop {
-        // 試行ごとに、足す環境を作り直す(`CONDUCTOR_ATTEMPT` は、この呼び出しのリトライの回数 + 1。
-        // 再開すると 1 に戻る。BR5.2、FR1.10)。
-        let checked = &session.checked;
-        let env = merge_env(
-            &checked.base.definition,
-            job,
-            &checked.env_files,
-            &EnvContext {
-                pipeline_name: &checked.base.definition.name,
-                job_id: &job.id,
-                run_id: checked.run_id.as_ref().map(|r| r.as_str()),
-                attempt: retries_done + 1,
-            },
-        );
-        let started_at = ctx.runtime.now();
-        // リトライなら、前の試行を持っていた時刻で閉じる(U7 の BR3.4)。続けて、試行を始めた記録を足し、
-        // 起動の前に 1 回書く(U6 の BR1.1)。
-        if let Some(ended_at) = pending_end.take() {
-            *state = end_attempt(state, &job.id, ended_at);
-        }
-        *state = start_attempt(state, &job.id, started_at);
-        ctx.write(
-            path,
-            run_id,
-            state,
-            Durability::Fast,
-            StateContext::JobNotStarted,
-        )?;
-        let target = log_dir.as_ref().map(|dir| LogTarget {
-            dir: dir.clone(),
-            job_id: job.id.clone(),
-            started_at,
-            attempt: retries_done + 1,
-        });
-        // 引き継いだ環境から消す名前(U3 の BR3.1、BR3.2。足す前に消す)。
-        let unset: Vec<&str> = env.removals.iter().map(String::as_str).collect();
-        let (execution, log) =
-            ctx.runtime
-                .run_job(line, &env.additions(), &unset, signal, target.as_ref());
-        // 試行の終わりの時刻を取る。起動の前に合図が立っていたときだけ、起動していないので試行を取り除く
-        // (U6 の BR1.2、BR1.3)。
-        let ended_at = match execution.result {
-            ExecutionResult::NotStarted { .. } => {
-                *state = cancel_attempt(state, &job.id);
-                None
-            }
-            ExecutionResult::StartFailed | ExecutionResult::Exited { .. } => {
-                Some(ctx.runtime.now())
-            }
-        };
-        report_log_warnings(ctx, &log);
+        let number = retries_done + 1;
+        let attempt = begin_attempt(ctx, session, job, state, pending_end.take(), number)?;
+        let (execution, log, ended_at) =
+            run_attempt(ctx, session, job, line, state, log_dir.as_deref(), &attempt);
         // `Retry` は、リトライの対象になった最後の終了コードと、最大回数を持つ(BR2.4)。
         let RetryDecision::Retry {
             wait_secs,
@@ -276,16 +217,8 @@ fn run_job_with_retry(
         // リトライする。試行は開いたまま、終わりの時刻をメモリに持って待つ(書かない。U7 の BR3.4)。
         pending_end = ended_at;
 
-        // 待機の前に、常に知らせる(BR2.4)。
-        ctx.show(&DisplayEvent::RetryScheduled {
-            job_id: &job.id,
-            last_exit_code,
-            retry_number: retries_done + 1,
-            max,
-            wait_secs,
-        });
-
-        match ctx.runtime.wait(wait_secs, signal) {
+        let signal = &session.signal;
+        match wait_before_retry(ctx, signal, &job.id, number, wait_secs, last_exit_code, max) {
             WaitOutcome::Elapsed => {
                 retries_done += 1;
                 last_wait_secs = wait_secs;
@@ -299,6 +232,144 @@ fn run_job_with_retry(
             }
         }
     }
+}
+
+/// 1 回の試行の値([`begin_attempt`] が作り、[`run_attempt`] が使う)。
+struct Attempt {
+    /// 足す環境と、消す名前(試行ごとに作り直す)。
+    env: EffectiveEnv,
+    /// 試行の始まりの時刻(試行ごとに 1 回だけ取る。v0.10.0 の BR2.3)。
+    started_at: Timestamp,
+    /// 試行の番号(この呼び出しのリトライの回数 + 1)。
+    number: u32,
+}
+
+/// 定義の `log_dir` を解決する(無ければ `None`。v0.10.0 の BR1.1)。
+fn job_log_dir(session: &Session) -> Option<PathBuf> {
+    session
+        .checked
+        .base
+        .definition
+        .log_dir
+        .as_deref()
+        .map(|dir| resolve_log_dir(&session.checked.base.path, dir))
+}
+
+/// 試行を始める(v0.10.0 の U6 の BR1.1、U7 の BR3.4)。
+///
+/// 足す環境を作り直す(`CONDUCTOR_ATTEMPT` は `number`。再開すると 1 に戻る。BR5.2、FR1.10)。その後で
+/// 現在の時刻を 1 回だけ取る(BR2.3)。リトライなら、前の試行を持っていた時刻(`pending_end`)で閉じて
+/// (`end_attempt`)から、取った時刻で `state` に試行を足し(`start_attempt`)、起動の前に `Fast` で
+/// 1 回書く(文脈は「起動前」)。
+///
+/// 書き込みの失敗は、表示したうえで、終了コード(65)を `Err` で返す(起動しない)。
+fn begin_attempt(
+    ctx: &mut Ctx<'_>,
+    session: &Session,
+    job: &JobDefinition,
+    state: &mut PipelineState,
+    pending_end: Option<Timestamp>,
+    number: u32,
+) -> Result<Attempt, i32> {
+    let checked = &session.checked;
+    let env = merge_env(
+        &checked.base.definition,
+        job,
+        &checked.env_files,
+        &EnvContext {
+            pipeline_name: &checked.base.definition.name,
+            job_id: &job.id,
+            run_id: checked.run_id.as_ref().map(|r| r.as_str()),
+            attempt: number,
+        },
+    );
+    let started_at = ctx.runtime.now();
+    // リトライなら、前の試行を持っていた時刻で閉じる(U7 の BR3.4)。続けて、試行を始めた記録を足し、
+    // 起動の前に 1 回書く(U6 の BR1.1)。
+    if let Some(ended_at) = pending_end {
+        *state = end_attempt(state, &job.id, ended_at);
+    }
+    *state = start_attempt(state, &job.id, started_at);
+    ctx.write(
+        &checked.base.path,
+        checked.run_id.as_ref(),
+        state,
+        Durability::Fast,
+        StateContext::JobNotStarted,
+    )?;
+    Ok(Attempt {
+        env,
+        started_at,
+        number,
+    })
+}
+
+/// 試行を 1 回実行する(BR2.2、v0.10.0 の BR3.1、BR5.2、BR5.3、U6 の BR1.2、BR1.3)。
+///
+/// `log_dir` があれば、試行の始まりの時刻と番号でログの指定([`LogTarget`])を作って渡す。実行の後、
+/// 起動の前に合図が立っていた(`NotStarted`)ときは、試行を取り除き(`cancel_attempt`)、終わりの時刻を
+/// 取らない。それ以外(終わった、起動の失敗、ログを作れずに起動しなかった)は、終わりの時刻を 1 回取る
+/// (閉じるのは呼び出し側)。最後に、ファイルへの書き込みの失敗と、出力の待ち切れを、1 行ずつ警告する
+/// (終了コードは変えない)。
+///
+/// 実行結果、ログの結果、終わりの時刻を返す。
+fn run_attempt(
+    ctx: &mut Ctx<'_>,
+    session: &Session,
+    job: &JobDefinition,
+    line: &CommandLine,
+    state: &mut PipelineState,
+    log_dir: Option<&Path>,
+    attempt: &Attempt,
+) -> (JobExecution, LogOutcome, Option<Timestamp>) {
+    let target = log_dir.map(|dir| LogTarget {
+        dir: dir.to_path_buf(),
+        job_id: job.id.clone(),
+        started_at: attempt.started_at,
+        attempt: attempt.number,
+    });
+    // 引き継いだ環境から消す名前(U3 の BR3.1、BR3.2。足す前に消す)。
+    let unset: Vec<&str> = attempt.env.removals.iter().map(String::as_str).collect();
+    let signal: &InterruptSignal = &session.signal;
+    let (execution, log) = ctx.runtime.run_job(
+        line,
+        &attempt.env.additions(),
+        &unset,
+        signal,
+        target.as_ref(),
+    );
+    // 試行の終わりの時刻を取る。起動の前に合図が立っていたときだけ、起動していないので試行を取り除く
+    // (U6 の BR1.2、BR1.3)。
+    let ended_at = match execution.result {
+        ExecutionResult::NotStarted { .. } => {
+            *state = cancel_attempt(state, &job.id);
+            None
+        }
+        ExecutionResult::StartFailed | ExecutionResult::Exited { .. } => Some(ctx.runtime.now()),
+    };
+    report_log_warnings(ctx, &log);
+    (execution, log, ended_at)
+}
+
+/// リトライの待機(BR2.4、BR2.5)。待機の前に、常に知らせてから、`wait_secs` 秒待つ。
+/// 待機中に中断の合図が立てば、待機を打ち切る(`WaitOutcome::Interrupted`)。
+fn wait_before_retry(
+    ctx: &mut Ctx<'_>,
+    signal: &InterruptSignal,
+    job_id: &str,
+    retry_number: u32,
+    wait_secs: u64,
+    last_exit_code: i32,
+    max: u32,
+) -> WaitOutcome {
+    ctx.show(&DisplayEvent::RetryScheduled {
+        job_id,
+        last_exit_code,
+        retry_number,
+        max,
+        wait_secs,
+    });
+    ctx.runtime.wait(wait_secs, signal)
 }
 
 /// `log_dir` を解決する(相対なら (定義ファイルのディレクトリ)/(パス)、絶対ならそのまま。v0.10.0 の
