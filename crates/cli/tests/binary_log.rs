@@ -33,6 +33,15 @@ fn definition_with(pipeline_extra: &str, jobs: &[String]) -> String {
     )
 }
 
+/// 一時ディレクトリを先に作り、その中の `logs` の絶対パスから組んだ定義を書く(`br5_1` と同じ組み方)。
+/// 待ちの口(`--await-log`)には、ログのディレクトリの絶対パスを渡す必要があるため。
+fn project_with_logs(make: impl FnOnce(&Path) -> String) -> Project {
+    let dir = tempfile::tempdir().expect("一時ディレクトリ");
+    let text = make(&dir.path().join("logs"));
+    fs::write(dir.path().join("conductor.toml"), text).expect("書ける");
+    Project { dir }
+}
+
 /// ディレクトリの中のファイルの名前(並べ替え済み)。
 fn names(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(dir)
@@ -68,10 +77,16 @@ fn flood_bytes(total: usize) -> Vec<u8> {
 
 #[test]
 fn fr5_2_ファイルの中身はジョブの出力で_名前は安全な_id_時刻_試行の番号() {
-    let project = Project::new(&definition_with(
-        "log_dir = \"logs\"",
-        &[job_block("a/b", &helper_command("say hello oops"), "")],
-    ));
+    let project = project_with_logs(|logs| {
+        definition_with(
+            "log_dir = \"logs\"",
+            &[job_block(
+                "a/b",
+                &helper_command_await(logs, "a_b", "say hello oops"),
+                "",
+            )],
+        )
+    });
     let before = conductor_core::format_compact(conductor_runtime::now());
     let output = project.run(&["pipeline", "p"]);
     let after = conductor_core::format_compact(conductor_runtime::now());
@@ -113,14 +128,16 @@ fn br3_4_unix_系のログのファイルは_0600() {
 
 #[test]
 fn fr5_3_リトライで試行ごとに_3_つのファイルができる() {
-    let project = Project::new(&definition_with(
-        "log_dir = \"logs\"",
-        &[job_block(
-            "flaky",
-            &helper_command("say try- '' 75"),
-            "[job.retry]\nexit_codes = [75]\nmax = 2\ninterval = \"1s\"",
-        )],
-    ));
+    let project = project_with_logs(|logs| {
+        definition_with(
+            "log_dir = \"logs\"",
+            &[job_block(
+                "flaky",
+                &helper_command_await(logs, "flaky", "say try- '' 75"),
+                "[job.retry]\nexit_codes = [75]\nmax = 2\ninterval = \"1s\"",
+            )],
+        )
+    });
     let output = project.run(&["run", "flaky"]);
     assert_eq!(output.status.code(), Some(75));
     assert_eq!(text(&output.stdout), "try-try-try-");
@@ -170,7 +187,22 @@ fn fr5_5_log_dir_のあり_なしで端末の出力が同じ() {
         job_block("one", &helper_command("say out-1 err-1"), ""),
         job_block("two", &helper_command("say out-2 err-2 3"), ""),
     ];
-    let with_log = Project::new(&definition_with("log_dir = \"logs\"", &jobs));
+    // ログのある側は、待ちの口つきの定義にする(ない側は今の `jobs`)。
+    let with_log = project_with_logs(|logs| {
+        let jobs = [
+            job_block(
+                "one",
+                &helper_command_await(logs, "one", "say out-1 err-1"),
+                "",
+            ),
+            job_block(
+                "two",
+                &helper_command_await(logs, "two", "say out-2 err-2 3"),
+                "",
+            ),
+        ];
+        definition_with("log_dir = \"logs\"", &jobs)
+    });
     let without = Project::new(&definition_with("", &jobs));
     let a = with_log.run(&["pipeline", "p"]);
     let b = without.run(&["pipeline", "p"]);
@@ -186,14 +218,16 @@ fn fr5_5_log_dir_のあり_なしで端末の出力が同じ() {
 #[test]
 fn nfr1_3_16_mib_の出力でも端末とファイルが一致する() {
     let total = 16 * 1024 * 1024;
-    let project = Project::new(&definition_with(
-        "log_dir = \"logs\"",
-        &[job_block(
-            "big",
-            &helper_command(&format!("flood {total}")),
-            "",
-        )],
-    ));
+    let project = project_with_logs(|logs| {
+        definition_with(
+            "log_dir = \"logs\"",
+            &[job_block(
+                "big",
+                &helper_command_await(logs, "big", &format!("flood {total}")),
+                "",
+            )],
+        )
+    });
     let output = project.run(&["run", "big"]);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
     let expected = flood_bytes(total);
@@ -207,13 +241,15 @@ fn nfr1_3_16_mib_の出力でも端末とファイルが一致する() {
 
 #[test]
 fn nfr1_9_v_の行はジョブの出力の後に出る() {
-    let project = Project::new(&definition_with(
-        "log_dir = \"logs\"",
-        &[
-            job_block("a", &helper_command("say A-out A-err"), ""),
-            job_block("b", &helper_command("say B-out B-err"), ""),
-        ],
-    ));
+    let project = project_with_logs(|logs| {
+        definition_with(
+            "log_dir = \"logs\"",
+            &[
+                job_block("a", &helper_command_await(logs, "a", "say A-out A-err"), ""),
+                job_block("b", &helper_command_await(logs, "b", "say B-out B-err"), ""),
+            ],
+        )
+    });
     let output = project.run(&["pipeline", "-v", "p"]);
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(

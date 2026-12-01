@@ -41,6 +41,16 @@ pub fn helper_command_out(out: &Path, rest: &str) -> String {
     format!("'{}' --out '{}' {rest}", helper_path(), out.display())
 }
 
+/// 補助の実行ファイルを `--await-log <dir> <stem>` つきで呼ぶ command(v0.10.6 の BR2.1)。
+/// `dir` は絶対パスで、`helper_command_out` と同じく一重引用符で囲む。
+pub fn helper_command_await(dir: &Path, stem: &str, rest: &str) -> String {
+    format!(
+        "'{}' --await-log '{}' {stem} {rest}",
+        helper_path(),
+        dir.display()
+    )
+}
+
 /// ジョブ 1 つ分の定義(`extra` は、`warning_exit_codes` などの追加の行)。
 pub fn job_block(id: &str, command: &str, extra: &str) -> String {
     format!("[[job]]\nid = \"{id}\"\ncommand = '''{command}'''\n{extra}\n")
