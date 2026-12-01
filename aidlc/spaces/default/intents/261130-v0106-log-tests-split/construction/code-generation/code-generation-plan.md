@@ -106,42 +106,42 @@
 
 ### Step 1: 準備
 
-- [ ] `unit-test-instructions.md` の全体のコマンドを、変更の前に走らせる。テストの数と `#[test]` の数(1,480)を `code-summary.md` に記録する。
-- [ ] 3 つの関数の今の本体の行数(114、109、99)を、ファイルの道具の行番号で確かめて記録する。
+- [x] `unit-test-instructions.md` の全体のコマンドを、変更の前に走らせる。テストの数と `#[test]` の数(1,480)を `code-summary.md` に記録する。
+- [x] 3 つの関数の今の本体の行数(114、109、99)を、ファイルの道具の行番号で確かめて記録する。
 
 ### Step 2: 補助に `--await-log <dir> <stem>` を足す(FR1、BR1.1〜BR1.5)
 
-- [ ] `crates/cli/src/bin/conductor-cli-test-helper.rs` に、`functional-spec.md` の 2.1・2.2 のとおりに足す。
+- [x] `crates/cli/src/bin/conductor-cli-test-helper.rs` に、`functional-spec.md` の 2.1・2.2 のとおりに足す。
   - `--out` の後、モードの前で受け取る。`--out` と一緒なら待たない。
   - 待つのは `say`(`process::exit` の前)と `flood`(flush の後)だけ。
   - `CONDUCTOR_ATTEMPT` を読めなければ、すぐに 1 行を出して 98。
   - 名前の形は `<stem>.<16 文字の時刻>.<試行>.log`。ちょうど 1 つ当たり、大きさが書いたバイト数以上で終わる。10 ms ごと、上限 10 秒、超えたら 1 行を出して 98。
   - 大きさは `std::fs::metadata` だけで読む。
   - 文書コメントの書式の行とモードの表に、待ちの口を書き足す。
-- [ ] `cargo build -p conductor-cli --bins --locked` を通す。
-- [ ] 上限を手で確かめる(`functional-spec.md` の 3.3 の 3。`unit-test-instructions.md` の「手での確かめ」)。結果(command、終了コード、標準エラーの行、かかった秒数)を `code-summary.md` に書く。
-- [ ] コミット: `cli: テスト用の補助に、ログを待つ口を足す`
+- [x] `cargo build -p conductor-cli --bins --locked` を通す。
+- [x] 上限を手で確かめる(`functional-spec.md` の 3.3 の 3。`unit-test-instructions.md` の「手での確かめ」)。結果(command、終了コード、標準エラーの行、かかった秒数)を `code-summary.md` に書く。
+- [x] コミット: `cli: テスト用の補助に、ログを待つ口を足す`
 
 ### Step 3: `binary_log.rs` の 5 つを直す(FR2、BR2.1〜BR2.3)
 
-- [ ] `crates/cli/tests/bin_support/mod.rs` に `helper_command_await(dir, stem, rest)` を足す。形は `helper_command_out` に合わせ、`dir` を単一引用符で囲む。
-- [ ] `fr5_2`、`fr5_3`、`fr5_5`、`nfr1_3`、`nfr1_9` を、`functional-spec.md` の 3.2 のとおりに直す。`fr5_5` は、一時ディレクトリを先に作ってからログのある定義を書く(`br5_1` と同じ組み方)。
-- [ ] 確かめの行(`assert`)とテストの名前は変えない。`br3_4`、`br5_1`、`br5_4`、`br1_1` は変えない。
-- [ ] `cargo test -p conductor-cli --test binary_log --locked` を走らせる。
-- [ ] コミット: `cli: binary_log の 5 つのテストが、ログを待つ口を使う`
+- [x] `crates/cli/tests/bin_support/mod.rs` に `helper_command_await(dir, stem, rest)` を足す。形は `helper_command_out` に合わせ、`dir` を単一引用符で囲む。
+- [x] `fr5_2`、`fr5_3`、`fr5_5`、`nfr1_3`、`nfr1_9` を、`functional-spec.md` の 3.2 のとおりに直す。`fr5_5` は、一時ディレクトリを先に作ってからログのある定義を書く(`br5_1` と同じ組み方)。
+- [x] 確かめの行(`assert`)とテストの名前は変えない。`br3_4`、`br5_1`、`br5_4`、`br1_1` は変えない。
+- [x] `cargo test -p conductor-cli --test binary_log --locked` を走らせる。
+- [x] コミット: `cli: binary_log の 5 つのテストが、ログを待つ口を使う`
 
 ### Step 4: 仕様書の補助の表(FR3、BR3.1)
 
-- [ ] `docs/spec/rust/11-quality-and-build.md` を、`functional-spec.md` の 5 のとおりに直す(runtime の `--await-log <file>`、cli の `--await-log <dir> <stem>`、`say`・`flood` の行、`runner_log.rs`・`binary_log.rs` の説明)。行番号は目安なので、今の文で場所を確かめる。
-- [ ] `cargo test -p conductor-cli --lib --locked -- tests::docs` と `cargo test -p conductor-cli --test spec_numbers --locked` を走らせる。
-- [ ] コミット: `docs: 仕様書の補助の表に、ログを待つ口を書き足す`
+- [x] `docs/spec/rust/11-quality-and-build.md` を、`functional-spec.md` の 5 のとおりに直す(runtime の `--await-log <file>`、cli の `--await-log <dir> <stem>`、`say`・`flood` の行、`runner_log.rs`・`binary_log.rs` の説明)。行番号は目安なので、今の文で場所を確かめる。
+- [x] `cargo test -p conductor-cli --lib --locked -- tests::docs` と `cargo test -p conductor-cli --test spec_numbers --locked` を走らせる。
+- [x] コミット: `docs: 仕様書の補助の表に、ログを待つ口を書き足す`
 
 ### Step 5: 判定の順のテストを足す(FR4.4、BR4.6)
 
-- [ ] `crates/cli/tests/flow_pipeline.rs` に、`functional-spec.md` の 4.5 のテスト `最後のジョブの後に合図が立っても_完了を先に判定して_0` を足す。`pipeline p -v` で実行する。
-- [ ] `cargo test -p conductor-cli --test flow_pipeline --locked` を走らせ、今のコードで通ることを確かめる。
-- [ ] 効くことの確かめ: `pipeline.rs` の `Run` の腕で、完了の判定と合図の判定の順を一時的に入れ替え、このテストが落ちる(143 になる)ことを見る。ファイルの道具で書き戻し、`git diff --stat crates/cli/src` が空であることを確かめる。結果を `code-summary.md` に書く。
-- [ ] コミット: `cli: 最後のジョブの後の合図でも完了するテストを足す`
+- [x] `crates/cli/tests/flow_pipeline.rs` に、`functional-spec.md` の 4.5 のテスト `最後のジョブの後に合図が立っても_完了を先に判定して_0` を足す。`pipeline p -v` で実行する。
+- [x] `cargo test -p conductor-cli --test flow_pipeline --locked` を走らせ、今のコードで通ることを確かめる。
+- [x] 効くことの確かめ: `pipeline.rs` の `Run` の腕で、完了の判定と合図の判定の順を一時的に入れ替え、このテストが落ちる(143 になる)ことを見る。ファイルの道具で書き戻し、`git diff --stat crates/cli/src` が空であることを確かめる。結果を `code-summary.md` に書く。
+- [x] コミット: `cli: 最後のジョブの後の合図でも完了するテストを足す`
 
 ### Step 6: `run_job_with_retry` を分ける(FR4.1、BR4.1、BR4.4、BR4.5)
 
