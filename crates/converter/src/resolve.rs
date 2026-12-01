@@ -144,6 +144,33 @@ fn is_merge_key(tree: &RawTree, node: usize) -> bool {
     )
 }
 
+/// マージキー `<<` の値を、マップの並びに直す。マップ 1 つ、またはマップだけの並びなら、その並び。
+/// ほかは `None`。値は所有のまま受け、写さない。
+fn merge_maps(value: Value) -> Option<Vec<Vec<(String, Value)>>> {
+    let mut maps: Vec<Vec<(String, Value)>> = Vec::new();
+    let ok = match value {
+        Value::Map(m) => {
+            maps.push(m);
+            true
+        }
+        Value::Array(list) => {
+            let mut all_maps = true;
+            for item in list {
+                match item {
+                    Value::Map(m) => maps.push(m),
+                    _ => {
+                        all_maps = false;
+                        break;
+                    }
+                }
+            }
+            all_maps
+        }
+        _ => false,
+    };
+    ok.then_some(maps)
+}
+
 impl<'a> Walker<'a> {
     fn path(&self) -> Vec<PathSeg> {
         let mut segs = Vec::new();
@@ -311,9 +338,9 @@ impl<'a> Walker<'a> {
         Ok(Entered::Pushed)
     }
 
-    /// 完了した値を、いちばん内側のフレームに渡す。
+    /// 完了した値を、いちばん内側のフレームに渡す。マップなら、段階で
+    /// [`Walker::deliver_key`]・[`Walker::deliver_val`]・[`Walker::deliver_merge`] に分ける。
     fn deliver(&mut self, value: Value) -> Result<(), ConversionError> {
-        let tree = self.tree;
         let Some(top) = self.stack.last_mut() else {
             return Ok(());
         };
@@ -326,98 +353,102 @@ impl<'a> Walker<'a> {
                 node, next, phase, ..
             } => (*node, *next, phase.clone()),
         };
-        let pair = match &tree.nodes[node].kind {
+        let pair = match &self.tree.nodes[node].kind {
             RawKind::Map { pairs, .. } => pairs.get(next).copied(),
             _ => None,
         };
         match phase {
-            Phase::Key => {
-                let key = match value {
-                    Value::Str(s) => Some(s),
-                    _ => None,
-                };
-                if key.is_none() {
-                    // 段階が `Key` のまま記録するため、経路に `(非文字列キー)` が付く
-                    self.record(reason::NON_STRING_KEY);
-                }
-                if let Some(Frame::Map { phase, .. }) = self.stack.last_mut() {
-                    *phase = Phase::KeyDone(key);
-                }
-            }
-            Phase::Val(key) => {
-                let mut duplicate = false;
-                if let Some(Frame::Map {
-                    next,
-                    phase,
-                    entries,
-                    seen,
-                    ..
-                }) = self.stack.last_mut()
-                {
-                    *next += 1;
-                    *phase = Phase::Idle;
-                    if let Some(k) = key {
-                        if seen.insert(k.clone()) {
-                            entries.push((k, value));
-                        } else {
-                            duplicate = true;
-                        }
-                    }
-                }
-                if duplicate {
-                    let line = pair.and_then(|(kn, _)| tree.line_of(kn));
-                    return Err(ConversionError::new(
-                        self.file,
-                        line,
-                        None,
-                        ConversionErrorKind::Syntax,
-                        reason::DUPLICATE_KEY,
-                    ));
-                }
-            }
-            Phase::MergeVal => {
-                let mut maps: Vec<Vec<(String, Value)>> = Vec::new();
-                let ok = match value {
-                    Value::Map(m) => {
-                        maps.push(m);
-                        true
-                    }
-                    Value::Array(list) => {
-                        let mut all_maps = true;
-                        for item in list {
-                            match item {
-                                Value::Map(m) => maps.push(m),
-                                _ => {
-                                    all_maps = false;
-                                    break;
-                                }
-                            }
-                        }
-                        all_maps
-                    }
-                    _ => false,
-                };
-                if !ok {
-                    // 段階が `MergeVal` のままなので、経路に `<<` が付く
-                    return Err(self.error_at(
-                        pair.map_or(node, |(kn, _)| kn),
-                        ConversionErrorKind::Unrepresentable,
-                        reason::MERGE_NOT_MAP,
-                    ));
-                }
-                if let Some(Frame::Map {
-                    next,
-                    phase,
-                    merges,
-                    ..
-                }) = self.stack.last_mut()
-                {
-                    merges.extend(maps);
-                    *next += 1;
-                    *phase = Phase::Idle;
-                }
-            }
+            Phase::Key => self.deliver_key(value),
+            Phase::Val(key) => return self.deliver_val(key, value, pair),
+            Phase::MergeVal => return self.deliver_merge(node, value, pair),
             Phase::Idle | Phase::KeyDone(_) => {}
+        }
+        Ok(())
+    }
+
+    /// 段階 `Key` で、キーの値を受け取る。文字列でなければ、段階を書き換える前に記録する(BR1.6)。
+    /// その後で、段階を `KeyDone` にする。
+    fn deliver_key(&mut self, value: Value) {
+        let key = match value {
+            Value::Str(s) => Some(s),
+            _ => None,
+        };
+        if key.is_none() {
+            // 段階が `Key` のまま記録するため、経路に `(非文字列キー)` が付く
+            self.record(reason::NON_STRING_KEY);
+        }
+        if let Some(Frame::Map { phase, .. }) = self.stack.last_mut() {
+            *phase = Phase::KeyDone(key);
+        }
+    }
+
+    /// 段階 `Val` で、値を受け取る。次の組へ進めて段階を `Idle` にしてから、重複を調べて足す。
+    /// 重複なら、その後で `syntax`(行は `pair` のキーのノード)を返す(BR1.12 の 8)。
+    fn deliver_val(
+        &mut self,
+        key: Option<String>,
+        value: Value,
+        pair: Option<(usize, usize)>,
+    ) -> Result<(), ConversionError> {
+        let mut duplicate = false;
+        if let Some(Frame::Map {
+            next,
+            phase,
+            entries,
+            seen,
+            ..
+        }) = self.stack.last_mut()
+        {
+            *next += 1;
+            *phase = Phase::Idle;
+            if let Some(k) = key {
+                if seen.insert(k.clone()) {
+                    entries.push((k, value));
+                } else {
+                    duplicate = true;
+                }
+            }
+        }
+        if duplicate {
+            let line = pair.and_then(|(kn, _)| self.tree.line_of(kn));
+            return Err(ConversionError::new(
+                self.file,
+                line,
+                None,
+                ConversionErrorKind::Syntax,
+                reason::DUPLICATE_KEY,
+            ));
+        }
+        Ok(())
+    }
+
+    /// 段階 `MergeVal` で、マージキー `<<` の値を受け取る([`merge_maps`] で並びに直す)。直せなければ、
+    /// 段階を書き換える前に `unrepresentable` を返す。直せれば `merges` に足し、次の組へ進めて段階を
+    /// `Idle` にする。
+    fn deliver_merge(
+        &mut self,
+        node: usize,
+        value: Value,
+        pair: Option<(usize, usize)>,
+    ) -> Result<(), ConversionError> {
+        let Some(maps) = merge_maps(value) else {
+            // 段階が `MergeVal` のままなので、経路に `<<` が付く
+            return Err(self.error_at(
+                pair.map_or(node, |(kn, _)| kn),
+                ConversionErrorKind::Unrepresentable,
+                reason::MERGE_NOT_MAP,
+            ));
+        };
+        if let Some(Frame::Map {
+            next,
+            phase,
+            merges,
+            ..
+        }) = self.stack.last_mut()
+        {
+            merges.extend(maps);
+            *next += 1;
+            *phase = Phase::Idle;
         }
         Ok(())
     }
