@@ -3041,3 +3041,420 @@
 **Context**: construction > build-and-test > build-and-test-summary.md
 
 ---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:29Z
+**Event**: SENSOR_FIRED
+**Fire id**: 9b309271
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:29Z
+**Event**: SENSOR_PASSED
+**Fire id**: 9b309271
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+**Duration ms**: 119
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 63db4808
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-and-test-summary.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:30Z
+**Event**: SENSOR_PASSED
+**Fire id**: 63db4808
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-and-test-summary.md
+**Duration ms**: 185
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:30Z
+**Event**: SENSOR_FIRED
+**Fire id**: 559438ad
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/test-results.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:31Z
+**Event**: SENSOR_PASSED
+**Fire id**: 559438ad
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/test-results.md
+**Duration ms**: 103
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:31Z
+**Event**: SENSOR_FIRED
+**Fire id**: 6df7b2c8
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/cross-unit-traceability.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:31Z
+**Event**: SENSOR_PASSED
+**Fire id**: 6df7b2c8
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/cross-unit-traceability.md
+**Duration ms**: 124
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:31Z
+**Event**: SENSOR_FIRED
+**Fire id**: 6e7988df
+**Sensor ID**: upstream-coverage
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:32Z
+**Event**: SENSOR_PASSED
+**Fire id**: 6e7988df
+**Sensor ID**: upstream-coverage
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+**Duration ms**: 109
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:32Z
+**Event**: SENSOR_FIRED
+**Fire id**: 02b2655b
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:33Z
+**Event**: SENSOR_PASSED
+**Fire id**: 02b2655b
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+**Duration ms**: 349
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:33Z
+**Event**: SENSOR_FIRED
+**Fire id**: 125787e4
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-and-test-summary.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:33Z
+**Event**: SENSOR_PASSED
+**Fire id**: 125787e4
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-and-test-summary.md
+**Duration ms**: 88
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:33Z
+**Event**: SENSOR_FIRED
+**Fire id**: 10fbea4c
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/test-results.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:33Z
+**Event**: SENSOR_PASSED
+**Fire id**: 10fbea4c
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/test-results.md
+**Duration ms**: 86
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: fe83a03c
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/cross-unit-traceability.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: fe83a03c
+**Sensor ID**: required-sections
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/cross-unit-traceability.md
+**Duration ms**: 92
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-02T16:13:34Z
+**Event**: SENSOR_FIRED
+**Fire id**: 44f96fa1
+**Sensor ID**: upstream-coverage
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-02T16:13:34Z
+**Event**: SENSOR_PASSED
+**Fire id**: 44f96fa1
+**Sensor ID**: upstream-coverage
+**Stage slug**: build-and-test
+**Output path**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md
+**Duration ms**: 186
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-02T16:13:34Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: build-and-test
+**Next Stage**: deployment-pipeline
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md=passed; required-sections@aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-and-test-summary.md=passed; required-sections@aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/test-results.md=passed; required-sections@aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/cross-unit-traceability.md=passed; upstream-coverage@aidlc/spaces/default/intents/261130-v0106-log-tests-split/construction/build-and-test/build-instructions.md=passed
+**Open Decisions**: 0
+**Question Id**: 7999d1bf
+**Question Type**: gate
+**Question Chat**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Question Shows**: sha256:f941f0f6d070d48ec364271b921e699d83a859274c56c9679120972783e24fcc
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-02T16:13:43Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a1db420af4d0ad1ab
+**Message**: 1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-02T16:13:56Z
+**Event**: HUMAN_TURN
+**Session**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Origin**: person
+**Source**: typed
+**Message Id**: 7b57862e
+**Open Questions**: 7999d1bf
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-02T16:14:00Z
+**Event**: GATE_APPROVED
+**Stage**: build-and-test
+**User Input**: Approve
+**Person Reply**: 1
+**Message Id**: 7b57862e
+**Brief Digest**: none
+**Git Name**: agwlvssainokuni
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-02T16:14:00Z
+**Event**: STAGE_COMPLETED
+**Stage**: build-and-test
+**Validation Basis**: {"graphContract":"sha256:1aed809bd5f1f235d6ab1b1495c41997dd8cc201478d4991c474c4f1638a2b55","inputs":[{"artifact":"code-generation-plan","contentHash":"sha256:104e0d1ea00c9d017c63230604a48e5e516c69fc092a0af5c4c6e3c3d8cacc1b","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:54472fd92b9efd57c8841ec20f6b67922600c8b075c86730812ee83ed26ff0ff"},{"artifact":"code-summary","contentHash":"sha256:896b09d5274fa1b54b6f9e7868fadb04dc1e671306902c6cafa120c8a6ee8639","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:1eb3789e2269fa21cb2ff4860bce53325ac454a017b42b704b184e63277d4175"},{"artifact":"unit-test-instructions","contentHash":"sha256:48d212dc4412a1a015a0d89e5489be0ccea0b3334bb43d9ac826191d4994ba92","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:c3e670ab5a7fdb8d969a9d0b1a6ae2722fc8ad22349d59c861500034939ec54c"}],"outputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:aa4808695711690f8820b4cc709d6f02fbb4267d560e6059d6ccacc0a14254bb","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:6317ff39b6407a9101c5bf8f1cb2e806e4ed83ef52f3be63cff13fbc37a2c29a"},{"artifact":"build-instructions","contentHash":"sha256:cd99ba7adec5257b3d8f51350ac2eb9f50e9c2064ba1f63e179e867f74048cd9","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:e7974dc945921bbd357d84b4e0d398b723db13b4c300ea00c419997e1f428e53"},{"artifact":"build-test-results","contentHash":"sha256:2fb30c4b82da3f7eae4db6e203a1a5ec9c08e2d2335ad47ee5178e90c0f080f3","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:2a57ca2510caffa4d9213064ca93de0497ec32a54ef7f2efee94e4e0f6a6b8e8"},{"artifact":"cross-unit-traceability","contentHash":"sha256:a381b91d39ae1ddcc435a4a78703e4970b7b0351efc5e3e44312c6289fcbb768","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:bc72bdecbf90c621b9e69bdaa2dbc06019d998de65104993387bd340adc2c14f"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Build and Test approved by gate
+**Tokens In**: 48
+**Tokens Out**: 11375
+**Cache Read**: 4089793
+**Cache Write**: 104394
+**Cost USD**: 1.88
+**By Model**: opus-5-5=1.88
+**By Agent**: main=1.88
+**Tokens By Model**: opus-5-5=48/11.4k/4.1M/104.4k
+**Tokens By Agent**: main=48/11.4k/4.1M/104.4k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-02T16:14:00Z
+**Event**: PHASE_COMPLETED
+**From phase**: construction
+**To phase**: operation
+**Stages completed**: 8
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-02T16:14:00Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: construction → operation
+
+---
+
+## Phase Start
+**Timestamp**: 2026-12-02T16:14:00Z
+**Event**: PHASE_STARTED
+**Phase**: operation
+**Scope**: refactor
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-02T16:14:00Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-pipeline
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from functional-design)
+
+---
+
+## Memory Empty
+**Timestamp**: 2026-12-02T16:14:01Z
+**Event**: MEMORY_EMPTY
+**Stage**: build-and-test
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-02T16:14:39Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/deployment-pipeline-questions.md
+**Context**: operation > deployment-pipeline > deployment-pipeline-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-02T16:14:41Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-pipeline
+**Decision**: Does this all look correct before I generate the artifact?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/deployment-pipeline-questions.md
+**Question Id**: ea97a212
+**Question Type**: summary-confirmation
+**Question Chat**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Question Shows**: sha256:1dc6f5da23f1624ae26737935e78bb52073b54c771cee82ef931e5382651ebda
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-02T16:15:00Z
+**Event**: HUMAN_TURN
+**Session**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Origin**: person
+**Source**: picker
+**Picked**: ["Looks correct"]
+**Message Id**: 098ed46a
+**Open Questions**: ea97a212
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/deployment-pipeline-questions.md","entries":{"Q1":"c3802b3e99a6f645","Q2":"d4df2d97100e8edc","Q3":"2c9a4d0931837a8e","Q4":"a1652256141d97b1","Q5":"a382e2c1730d27e4","Consolidated Summary Confirmation":"1523102122ca0593"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-02T16:15:00Z
+**Event**: QUESTION_REPLIED
+**Session**: dd80678b-ba44-4f24-bf2e-a3d054130915
+**Question**: Deployment Pipeline の答えは、チームの慣行と今の release.yml と要件から決まりました。まとめは次の 5 つです。1. 配る先は利用者の手元の 1 つです(GitHub の Releases)。2. main の上にタグ v0.10.6 を付けて push すると、release.yml が動きます。release.yml は変えません。3. 関門は 版の検査 → CI の再実行 → 4 つの対象のビルドと smoke test → 下書き の順です。公開は人が行います。4. 公開前に戻すなら、下書きとタグを付け直します。公開後なら v0.10.5 に戻します。動きは同じです。5. 注記には、動きは v0.10.5 と同じことと、ログのテストの安定化と長い関数の分割を書きます。このまとめで正しいですか?
+**Reply**: Looks correct
+**Options**: ["Looks correct","Request changes"]
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-02T16:15:03Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/deployment-pipeline-questions.md
+**Context**: operation > deployment-pipeline > deployment-pipeline-questions.md
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-02T16:15:05Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: deployment-pipeline
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/deployment-pipeline-questions.md
+**Questions SHA-256**: 7b4d01db80ac080356ecedec9fe9c7981359817b3e88f1619b3fdf497a8f18bd
+**Hash Scope**: confirmed-content-v2
+**Message Id**: 098ed46a
+**Person Reply**: Looks correct
+**Summary Authorization Id**: 02a28cb5a24f5b4f0fa574f666cd4a1d184cfc29405173495be1f119c5a1bcc4
+**Git Name**: agwlvssainokuni
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-02T16:15:13Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/cd-config.md
+**Context**: operation > deployment-pipeline > cd-config.md
+**Summary Authorization Id**: 02a28cb5a24f5b4f0fa574f666cd4a1d184cfc29405173495be1f119c5a1bcc4
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-02T16:15:18Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/deployment-strategy.md
+**Context**: operation > deployment-pipeline > deployment-strategy.md
+**Summary Authorization Id**: 02a28cb5a24f5b4f0fa574f666cd4a1d184cfc29405173495be1f119c5a1bcc4
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-02T16:15:23Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261130-v0106-log-tests-split/operation/deployment-pipeline/rollback-runbook.md
+**Context**: operation > deployment-pipeline > rollback-runbook.md
+**Summary Authorization Id**: 02a28cb5a24f5b4f0fa574f666cd4a1d184cfc29405173495be1f119c5a1bcc4
+
+---
