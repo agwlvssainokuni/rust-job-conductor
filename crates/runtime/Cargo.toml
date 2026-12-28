@@ -9,8 +9,8 @@ publish = false
 
 [dependencies]
 conductor-core = { path = "../core" }
-toml = { version = "1.2.1", default-features = false, features = ["parse", "std", "display", "serde"] }
-thiserror = "2.0.21"
+toml = { version = "1.2.3", default-features = false, features = ["parse", "std", "display", "serde"] }
+thiserror = "2.0.27"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

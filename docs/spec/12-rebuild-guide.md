@@ -11,7 +11,7 @@
 | 項目 | 内容 |
 |------|------|
 | 作るもの | ルートの `Cargo.toml`(`members = ["crates/*"]`、`resolver = "3"`、edition 2024、`rust-version = "1.100"`、Apache-2.0、`[profile.release]` は `opt-level = 3`・`lto = "thin"`・`codegen-units = 1`・`strip = true`)。4 つのクレートの雛形(`conductor-core`、`conductor-runtime`、`conductor-converter`、`conductor-cli`。すべて 0.10.7、`publish = false`)。`Cargo.lock` をコミットする |
-| 依存 | 11 の 2 章の表のとおり(`toml` 1.2.1 は `default-features = false`)。禁止の依存を入れない |
+| 依存 | 11 の 2 章の表のとおり(`toml` 1.2.3 は `default-features = false`)。禁止の依存を入れない |
 | 完了条件 | `cargo build --workspace --locked` が通る。`cargo fmt --all -- --check` と `cargo clippy --workspace --all-targets --locked -- -D warnings` が通る |
 | 参照 | 11 の 1〜2 章 |
 
@@ -375,7 +375,7 @@
 | 文書 | 未確認の事項 |
 |------|--------------|
 | 03 | 深さ 33 段〜100,000 段の入力で、拒否の理由文が `入れ子が深すぎます(上限は 32 段)` か `TOML の文法に誤りがあります` のどちらになるか(種類は常に `syntax`) |
-| 03 | TOML の読み取りで受理される構文の全範囲(`toml` 1.2.1 の仕様に従う。TOML 1.1 の構文は変換器経由で確認) |
+| 03 | TOML の読み取りで受理される構文の全範囲(`toml` 1.2.3 の仕様に従う。TOML 1.1 の構文は変換器経由で確認) |
 | 03 | 暗黙に作られるテーブル(ドットキー `retry.exit_codes = ...` など)でキーが欠けたときの誤りの行 |
 | 03 | Windows など他の OS での、ファイルの権限・シンボリックリンクに関わる `unreadable` の判定の細部 |
 | 04 | `reset --all` の対象の詳細は、runtime クレートの実装と 06 の 7.2 節に従う(04 では README の記述を根拠とした) |
