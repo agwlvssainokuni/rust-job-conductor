@@ -73,7 +73,7 @@ demo/                      デモ(UNIX 版と demo/windows/ の Windows 版)
 |----------|-------------------|--------------|------------|
 | `toml` | 1.2.3(指定 `1.2.3`) | core(`parse`、`std`)、runtime と converter(`parse`、`std`、`display`、`serde`) | `default-features = false`。定義とステートの TOML の読み書き。core は `DeTable` で要素ごとのバイト範囲(行番号)を得る |
 | `thiserror` | 2.0.27 | core、runtime、converter | エラー型の `Display` の導出 |
-| `saphyr-parser` | 0.3.4 | converter | YAML の構文解析(YAML の読み取り) |
+| `saphyr-parser` | 0.5.0 | converter | YAML の構文解析(YAML の読み取り) |
 | `lexopt` | 0.3.2 | cli | コマンドラインの引数の解析 |
 | `libc` | 0.2.192(指定 `0.2`) | runtime(`cfg(unix)` のみ) | `libc::kill` を 1 か所だけ呼ぶ |
 | `signal-hook` | 0.4.7 | cli(`cfg(unix)` のみ。`default-features = false`、`features = ["iterator"]`) | SIGHUP・SIGINT・SIGQUIT・SIGTERM の受信(`Signals` のイテレータ) |

@@ -407,6 +407,43 @@ mod tests {
     }
 
     #[test]
+    fn ブロックスカラーの行は記号のある行() {
+        // 中身の最初の行ではなく、`|` や `>` のある行を持つ
+        let root_line = |text: &str| {
+            let tree = read(text, "t").unwrap().tree.unwrap();
+            tree.nodes[tree.root].line
+        };
+        assert_eq!(root_line("|\n  x\n"), Some(1));
+        assert_eq!(root_line(">\n\n  x\n"), Some(1));
+        // 重複したキーの行も同じ(2 つ目の `|` は 4 行目)
+        assert_eq!(
+            kind_of("? |\n  a\n: 1\n? |\n  a\n: 2\n"),
+            (ConversionErrorKind::Syntax, Some(4))
+        );
+    }
+
+    #[test]
+    fn ブロックスカラーの後の字下げだけの行は改行を増やさない() {
+        let r = read("a: >\n x\n ", "t").unwrap();
+        let tree = r.tree.unwrap();
+        let RawKind::Map { pairs, .. } = &tree.nodes[tree.root].kind else {
+            panic!("map");
+        };
+        assert!(matches!(
+            &tree.nodes[pairs[0].1].kind,
+            RawKind::Scalar { scalar: RawScalar::Yaml { text, .. }, .. } if text == "x\n"
+        ));
+    }
+
+    #[test]
+    fn 前の文書のアンカーは次の文書から参照できない() {
+        assert_eq!(
+            kind_of("a: &x 1\n---\nb: *x\n"),
+            (ConversionErrorKind::Syntax, Some(3))
+        );
+    }
+
+    #[test]
     fn アンカーとエイリアスは展開せずに残す() {
         let r = read("a: &x [1]\nb: *x\n", "t").unwrap();
         let tree = r.tree.unwrap();
