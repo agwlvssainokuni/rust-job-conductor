@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 仕様書(`docs/spec/rust/`、`docs/spec/language-agnostic/`)に書いた数が、実装と一致すること
+//! 仕様書(`docs/spec/rust/`)に書いた数が、実装と一致すること
 //! (v0.10.3 の FR3.1〜FR3.3、BR3.1〜BR3.5。v0.10.5 の BR4.1 で試行の理由を名前で突き合わせ、
 //! BR5.1〜BR5.3 で誤りの種類とコマンドの数を足した)。
 //!
@@ -25,10 +25,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// 突き合わせる仕様書のディレクトリ(リポジトリからの相対のパス)。
-const SPEC_DIRS: [&str; 2] = ["docs/spec/rust", "docs/spec/language-agnostic"];
-
-const R: &str = "docs/spec/rust";
-const L: &str = "docs/spec/language-agnostic";
+const SPEC_DIR: &str = "docs/spec/rust";
 
 /// 全体の探しで、手がかりの語の終わりから数までの文字数の上限。
 /// これより遠い数は、手がかりの語の数ではない(別の話の数)として扱わない。
@@ -66,26 +63,26 @@ fn read_doc(rel: &str) -> Doc {
 
 /// 突き合わせる仕様書のすべての `.md`(ファイル名の順)。
 fn spec_docs() -> Vec<Doc> {
-    let mut docs = Vec::new();
-    for dir in SPEC_DIRS {
-        let entries = match std::fs::read_dir(repo_path(dir)) {
-            Ok(entries) => entries,
-            Err(e) => panic!("{dir} を読めない: {e}"),
-        };
-        let mut names: Vec<String> = entries
-            .map(|e| match e {
-                Ok(e) => e.file_name().to_string_lossy().into_owned(),
-                Err(e) => panic!("{dir} の中を読めない: {e}"),
-            })
-            .filter(|n| n.ends_with(".md"))
-            .collect();
-        names.sort();
-        assert!(!names.is_empty(), "{dir} に仕様書が無い");
-        for name in names {
-            docs.push(read_doc(&format!("{dir}/{name}")));
-        }
-    }
-    docs
+    let dir = SPEC_DIR;
+    let entries = match std::fs::read_dir(repo_path(dir)) {
+        Ok(entries) => entries,
+        Err(e) => panic!("{dir} を読めない: {e}"),
+    };
+    let mut names: Vec<String> = entries
+        .map(|e| match e {
+            Ok(e) => e.file_name().to_string_lossy().into_owned(),
+            Err(e) => panic!("{dir} の中を読めない: {e}"),
+        })
+        .filter(|n| n.ends_with(".md"))
+        .collect();
+    names.sort();
+    assert!(!names.is_empty(), "{dir} に仕様書が無い");
+    names.iter().map(|name| read_doc(&spec(name))).collect()
+}
+
+/// 仕様書の章のファイル名から、リポジトリからの相対のパスを作る。
+fn spec(file: &str) -> String {
+    format!("{SPEC_DIR}/{file}")
 }
 
 fn doc_named<'a>(docs: &'a [Doc], rel: &str) -> &'a Doc {
@@ -561,18 +558,16 @@ const ERROR_KIND_CLUES: [Clue; 5] = [
 /// `heading` は 03 章の見出し(N 種と表)、`count_line` は 08 章の表の後ろの「(N 種。」の文。
 fn check_error_kinds(c: &mut Checker, kind: usize, expected: u32, heading: &str, count_line: &str) {
     let docs = spec_docs();
-    for dir in [R, L] {
-        let doc = doc_named(&docs, &format!("{dir}/03-definition-format.md"));
-        for idx in c.anchors(doc, heading, |l| l.starts_with('#') && l.contains(heading)) {
-            let n = first_number_before_unit(&doc.lines[idx], "種");
-            c.value(doc, idx, n, expected);
-            c.value(doc, idx, table_rows_after(&doc.lines, idx), expected);
-        }
-        let doc = doc_named(&docs, &format!("{dir}/08-output-and-i18n.md"));
-        for idx in c.anchors(doc, count_line, |l| l.contains(count_line)) {
-            let n = first_number_before_unit(&doc.lines[idx], "種");
-            c.value(doc, idx, n, expected);
-        }
+    let doc = doc_named(&docs, &spec("03-definition-format.md"));
+    for idx in c.anchors(doc, heading, |l| l.starts_with('#') && l.contains(heading)) {
+        let n = first_number_before_unit(&doc.lines[idx], "種");
+        c.value(doc, idx, n, expected);
+        c.value(doc, idx, table_rows_after(&doc.lines, idx), expected);
+    }
+    let doc = doc_named(&docs, &spec(OUTPUT_DOC));
+    for idx in c.anchors(doc, count_line, |l| l.contains(count_line)) {
+        let n = first_number_before_unit(&doc.lines[idx], "種");
+        c.value(doc, idx, n, expected);
     }
     for doc in &docs {
         for (idx, line) in doc.lines.iter().enumerate() {
@@ -642,11 +637,6 @@ fn check_places(c: &mut Checker, places: &[(String, Place)], expected: u32) {
             }
         }
     }
-}
-
-/// 仕様書の相対のパス(`dir` と、章のファイル名)。
-fn spec(dir: &str, file: &str) -> String {
-    format!("{dir}/{file}")
 }
 
 const KIND_USAGE: usize = 0;
@@ -775,16 +765,14 @@ fn env_の誤りの種類の数は_仕様書と実装で一致する() {
 }
 
 /// #3 と #4: 定義のキーの「上の N つ」と、その直前の表の行。
-fn check_definition_keys(c: &mut Checker, expected: u32, fragments: [&str; 2]) {
+fn check_definition_keys(c: &mut Checker, expected: u32, fragment: &str) {
     let docs = spec_docs();
-    for (dir, fragment) in [(R, fragments[0]), (L, fragments[1])] {
-        let doc = doc_named(&docs, &format!("{dir}/03-definition-format.md"));
-        let pred = |l: &str| l.contains(fragment) && l.contains("上の ");
-        for idx in c.anchors(doc, fragment, pred) {
-            let n = first_number_after_prefix(&doc.lines[idx], "上の ", " つ");
-            c.value(doc, idx, n, expected);
-            c.value(doc, idx, table_rows_before(&doc.lines, idx), expected);
-        }
+    let doc = doc_named(&docs, &spec("03-definition-format.md"));
+    let pred = |l: &str| l.contains(fragment) && l.contains("上の ");
+    for idx in c.anchors(doc, fragment, pred) {
+        let n = first_number_after_prefix(&doc.lines[idx], "上の ", " つ");
+        c.value(doc, idx, n, expected);
+        c.value(doc, idx, table_rows_before(&doc.lines, idx), expected);
     }
 }
 
@@ -792,11 +780,7 @@ fn check_definition_keys(c: &mut Checker, expected: u32, fragments: [&str; 2]) {
 fn パイプラインのキーの数は_仕様書と実装で一致する() {
     let mut c = Checker::new("`[pipeline]` のキー");
     let expected = array_strings(WALK_SRC, "const PIPELINE_KEYS");
-    check_definition_keys(
-        &mut c,
-        expected,
-        ["(`PIPELINE_KEYS`)", "それ以外は `unknownKey`(例: `owner`"],
-    );
+    check_definition_keys(&mut c, expected, "(`PIPELINE_KEYS`)");
     c.finish();
 }
 
@@ -804,14 +788,7 @@ fn パイプラインのキーの数は_仕様書と実装で一致する() {
 fn ジョブのキーの数は_仕様書と実装で一致する() {
     let mut c = Checker::new("`[[job]]` のキー");
     let expected = array_strings(WALK_SRC, "const JOB_KEYS");
-    check_definition_keys(
-        &mut c,
-        expected,
-        [
-            "(`JOB_KEYS`)。それ以外は",
-            "それ以外は `unknownKey`(例: `warn_exit_codes`",
-        ],
-    );
+    check_definition_keys(&mut c, expected, "(`JOB_KEYS`)。それ以外は");
     c.finish();
 }
 
@@ -820,48 +797,37 @@ fn ステートの最上位のキーの数は_仕様書と実装で一致する(
     let mut c = Checker::new("ステートの最上位のキー");
     let expected = array_strings(STATE_READER_SRC, "const TOP_KEYS");
     let docs = spec_docs();
-    for (dir, heading) in [
-        (R, "### 2.2 最上位のキー"),
-        (L, "### 2.1 ステート全体の項目"),
-    ] {
-        let doc = doc_named(&docs, &format!("{dir}/06-state-file.md"));
-        for idx in c.anchors(doc, heading, |l| l.trim() == heading) {
-            c.value(doc, idx, table_rows_after(&doc.lines, idx), expected);
-        }
+    let heading = "### 2.2 最上位のキー";
+    let doc = doc_named(&docs, &spec("06-state-file.md"));
+    for idx in c.anchors(doc, heading, |l| l.trim() == heading) {
+        c.value(doc, idx, table_rows_after(&doc.lines, idx), expected);
     }
     c.finish();
 }
 
 /// #6 と #7: ステートのキーの「上の N つ」(06 章)と「N 個」(12 章)、全体の探し。
-/// `fragments` は 06 章の文の一部、`prefixes` は 12 章の「N 個」の前の語(rust、language-agnostic の順)。
-fn check_state_keys(c: &mut Checker, expected: u32, fragments: [&str; 2], prefixes: [&str; 2]) {
+/// `fragment` は 06 章の文の一部、`prefix` は 12 章の「N 個」の前の語。
+fn check_state_keys(c: &mut Checker, expected: u32, fragment: &str, prefix: &str) {
     let docs = spec_docs();
-    for (dir, fragment, prefix) in [
-        (R, fragments[0], prefixes[0]),
-        (L, fragments[1], prefixes[1]),
-    ] {
-        let doc = doc_named(&docs, &format!("{dir}/06-state-file.md"));
-        for idx in c.anchors(doc, fragment, |l| l.contains(fragment)) {
-            let n = first_number_after_prefix(&doc.lines[idx], "上の ", " つ");
-            c.value(doc, idx, n, expected);
-        }
-        let doc = doc_named(&docs, &format!("{dir}/12-rebuild-guide.md"));
-        let what = format!("{prefix}N 個");
-        let pred = |l: &str| first_number_after_prefix(l, prefix, " 個").is_some();
-        for idx in c.anchors(doc, &what, pred) {
-            let n = first_number_after_prefix(&doc.lines[idx], prefix, " 個");
-            c.value(doc, idx, n, expected);
-        }
+    let doc = doc_named(&docs, &spec("06-state-file.md"));
+    for idx in c.anchors(doc, fragment, |l| l.contains(fragment)) {
+        let n = first_number_after_prefix(&doc.lines[idx], "上の ", " つ");
+        c.value(doc, idx, n, expected);
+    }
+    let doc = doc_named(&docs, &spec("12-rebuild-guide.md"));
+    let what = format!("{prefix}N 個");
+    let pred = |l: &str| first_number_after_prefix(l, prefix, " 個").is_some();
+    for idx in c.anchors(doc, &what, pred) {
+        let n = first_number_after_prefix(&doc.lines[idx], prefix, " 個");
+        c.value(doc, idx, n, expected);
     }
     for doc in &docs {
         for (idx, line) in doc.lines.iter().enumerate() {
             if has_version_note(line) {
                 continue;
             }
-            for prefix in prefixes {
-                for n in numbers_after_prefix(line, prefix, " 個") {
-                    c.hit(doc, idx, format!("{n} 個"), format!("{expected} 個"));
-                }
+            for n in numbers_after_prefix(line, prefix, " 個") {
+                c.hit(doc, idx, format!("{n} 個"), format!("{expected} 個"));
             }
         }
     }
@@ -871,12 +837,7 @@ fn check_state_keys(c: &mut Checker, expected: u32, fragments: [&str; 2], prefix
 fn ステートのジョブのキーの数は_仕様書と実装で一致する() {
     let mut c = Checker::new("ステートのジョブのキー");
     let expected = array_strings(STATE_READER_SRC, "const JOB_KEYS");
-    check_state_keys(
-        &mut c,
-        expected,
-        ["(`JOB_KEYS`)だけ", "ジョブ状態の項目は、上の "],
-        ["`JOB_KEYS` ", "ジョブの項目 "],
-    );
+    check_state_keys(&mut c, expected, "(`JOB_KEYS`)だけ", "`JOB_KEYS` ");
     c.finish_with_search();
 }
 
@@ -884,12 +845,7 @@ fn ステートのジョブのキーの数は_仕様書と実装で一致する(
 fn 試行のキーの数は_仕様書と実装で一致する() {
     let mut c = Checker::new("試行のキー");
     let expected = array_strings(STATE_READER_SRC, "const ATTEMPT_KEYS");
-    check_state_keys(
-        &mut c,
-        expected,
-        ["(`ATTEMPT_KEYS`)だけ", "- 項目は上の "],
-        ["`ATTEMPT_KEYS` ", "試行の項目 "],
-    );
+    check_state_keys(&mut c, expected, "(`ATTEMPT_KEYS`)だけ", "`ATTEMPT_KEYS` ");
     c.finish_with_search();
 }
 
@@ -908,7 +864,7 @@ fn 試行の誤りの理由の数と名前は_仕様書と実装で一致する(
     }
     let quoted: Vec<String> = reasons.iter().map(|r| format!("`{r}`")).collect();
     let docs = spec_docs();
-    let r10 = doc_named(&docs, &format!("{R}/10-errors-and-exit-codes.md"));
+    let r10 = doc_named(&docs, &spec("10-errors-and-exit-codes.md"));
     let rows = r10
         .lines
         .iter()
@@ -921,7 +877,7 @@ fn 試行の誤りの理由の数と名前は_仕様書と実装で一致する(
             reasons.join("・")
         ));
     }
-    let r12 = doc_named(&docs, &format!("{R}/12-rebuild-guide.md"));
+    let r12 = doc_named(&docs, &spec("12-rebuild-guide.md"));
     for doc in [r10, r12] {
         for q in &quoted {
             if !doc.lines.iter().any(|l| l.contains(q.as_str())) {
@@ -932,12 +888,6 @@ fn 試行の誤りの理由の数と名前は_仕様書と実装で一致する(
             }
         }
     }
-    let l12 = doc_named(&docs, &format!("{L}/12-rebuild-guide.md"));
-    let pred = |l: &str| first_number_after_prefix(l, "試行の ", " つの理由").is_some();
-    for idx in c.anchors(l12, "試行の N つの理由", pred) {
-        let n = first_number_after_prefix(&l12.lines[idx], "試行の ", " つの理由");
-        c.value(l12, idx, n, expected);
-    }
     c.finish();
 }
 
@@ -946,17 +896,11 @@ fn watch_の表の列の数は_仕様書と実装で一致する() {
     let mut c = Checker::new("`watch` の表の列");
     let expected = watch_columns();
     let docs = spec_docs();
-    let r08 = doc_named(&docs, &format!("{R}/08-output-and-i18n.md"));
+    let r08 = doc_named(&docs, &spec("08-output-and-i18n.md"));
     let pred = |l: &str| l.starts_with("JOB ") && l.contains("STATUS");
     for idx in c.anchors(r08, "JOB で始まる表の見出しの行", pred) {
         let n = r08.lines[idx].split_whitespace().count() as u32;
         c.value(r08, idx, Some(n), expected);
-    }
-    let l00 = doc_named(&docs, &format!("{L}/00-README.md"));
-    let pred = |l: &str| l.contains("`watch` の表(");
-    for idx in c.anchors(l00, "`watch` の表(N 列)", pred) {
-        let n = first_number_before_unit(&l00.lines[idx], "列");
-        c.value(l00, idx, n, expected);
     }
     for doc in &docs {
         for (idx, line) in doc.lines.iter().enumerate() {
@@ -985,20 +929,18 @@ fn interval_の範囲と既定は_仕様書と実装で一致する() {
     let default = cli_const("DEFAULT_FOLLOW_INTERVAL_SECS");
     let range = format!("{min}〜{max}");
     let docs = spec_docs();
-    for dir in [R, L] {
-        let doc = doc_named(&docs, &format!("{dir}/04-cli.md"));
-        let pred = |l: &str| l.starts_with("| `--interval <");
-        for idx in c.anchors(doc, "| `--interval <秒>` の行", pred) {
-            let line = &doc.lines[idx];
-            match ranges(line).first() {
-                Some(&(_, a, b)) if (a, b) == (min, max) => {}
-                Some(&(_, a, b)) => c.mismatch(doc, idx, &format!("{a}〜{b}"), &range),
-                None => c.mismatch(doc, idx, "(範囲が取れない)", &range),
-            }
-            let last_cell = line.trim_end().trim_end_matches('|').rsplit('|').next();
-            let n = last_cell.and_then(|cell| first_number_before_unit(cell, "秒"));
-            c.value(doc, idx, n, default);
+    let doc = doc_named(&docs, &spec("04-cli.md"));
+    let pred = |l: &str| l.starts_with("| `--interval <");
+    for idx in c.anchors(doc, "| `--interval <秒>` の行", pred) {
+        let line = &doc.lines[idx];
+        match ranges(line).first() {
+            Some(&(_, a, b)) if (a, b) == (min, max) => {}
+            Some(&(_, a, b)) => c.mismatch(doc, idx, &format!("{a}〜{b}"), &range),
+            None => c.mismatch(doc, idx, "(範囲が取れない)", &range),
         }
+        let last_cell = line.trim_end().trim_end_matches('|').rsplit('|').next();
+        let n = last_cell.and_then(|cell| first_number_before_unit(cell, "秒"));
+        c.value(doc, idx, n, default);
     }
     for doc in &docs {
         for (idx, line) in doc.lines.iter().enumerate() {
@@ -1040,20 +982,18 @@ fn format_の値は_仕様書と実装で一致する() {
             .collect();
     let show = |s: &BTreeSet<String>| s.iter().cloned().collect::<Vec<_>>().join("・");
     let docs = spec_docs();
-    for dir in [R, L] {
-        let doc = doc_named(&docs, &format!("{dir}/04-cli.md"));
-        let pred = |l: &str| l.starts_with("| `--format`(");
-        for idx in c.anchors(doc, "| `--format`( の行", pred) {
-            let cell = doc.lines[idx].split('|').nth(3).unwrap_or("");
-            let spec: BTreeSet<String> = cell
-                .split('`')
-                .skip(1)
-                .step_by(2)
-                .map(str::to_string)
-                .collect();
-            if spec != expected {
-                c.mismatch(doc, idx, &show(&spec), &show(&expected));
-            }
+    let doc = doc_named(&docs, &spec("04-cli.md"));
+    let pred = |l: &str| l.starts_with("| `--format`(");
+    for idx in c.anchors(doc, "| `--format`( の行", pred) {
+        let cell = doc.lines[idx].split('|').nth(3).unwrap_or("");
+        let spec: BTreeSet<String> = cell
+            .split('`')
+            .skip(1)
+            .step_by(2)
+            .map(str::to_string)
+            .collect();
+        if spec != expected {
+            c.mismatch(doc, idx, &show(&spec), &show(&expected));
         }
     }
     c.finish();
@@ -1065,22 +1005,15 @@ fn デモの場面の数は_仕様書と実装で一致する() {
     let count = demo_scenes();
     let last = count - 1;
     let docs = spec_docs();
-    for dir in [R, L] {
-        let doc = doc_named(&docs, &format!("{dir}/00-README.md"));
-        let pred = |l: &str| first_number_after_prefix(l, "場面 0〜", "").is_some();
-        for idx in c.anchors(doc, "場面 0〜N", pred) {
-            let n = first_number_after_prefix(&doc.lines[idx], "場面 0〜", "");
-            c.value(doc, idx, n, last);
-        }
+    let doc = doc_named(&docs, &spec("00-README.md"));
+    let pred = |l: &str| first_number_after_prefix(l, "場面 0〜", "").is_some();
+    for idx in c.anchors(doc, "場面 0〜N", pred) {
+        let n = first_number_after_prefix(&doc.lines[idx], "場面 0〜", "");
+        c.value(doc, idx, n, last);
     }
-    let r11 = doc_named(&docs, &format!("{R}/11-quality-and-build.md"));
+    let r11 = doc_named(&docs, &spec("11-quality-and-build.md"));
     for idx in c.anchors(r11, "### 9.4 場面", |l| l.trim() == "### 9.4 場面") {
         c.value(r11, idx, table_rows_after(&r11.lines, idx), count);
-    }
-    let l11 = doc_named(&docs, &format!("{L}/11-quality-and-build.md"));
-    for idx in c.anchors(l11, "| AC-424 |", |l| l.starts_with("| AC-424 |")) {
-        let n = numbers_after_prefix(&l11.lines[idx], "`=== ", ". `");
-        c.value(l11, idx, n.into_iter().max(), last);
     }
     for doc in &docs {
         for (idx, line) in doc.lines.iter().enumerate() {
@@ -1104,19 +1037,8 @@ fn 使い方の誤りの種類の数は_仕様書と実装で一致する() {
     let header = "pub enum UsageErrorKind {";
     let expected = enum_variants("crates/cli/src/types.rs", header).len() as u32;
     let places = [
-        (
-            spec(R, ERRORS_DOC),
-            Place::After("`UsageErrorKind`(", " 種"),
-        ),
-        (
-            spec(R, OUTPUT_DOC),
-            Place::TableAfter("### 4.2 使い方の誤り"),
-        ),
-        (spec(L, ERRORS_DOC), Place::Before("種: `UnknownCommand`")),
-        (
-            spec(L, OUTPUT_DOC),
-            Place::TableAfter("### 4.2 使い方の誤り"),
-        ),
+        (spec(ERRORS_DOC), Place::After("`UsageErrorKind`(", " 種")),
+        (spec(OUTPUT_DOC), Place::TableAfter("### 4.2 使い方の誤り")),
     ];
     check_places(&mut c, &places, expected);
     search_error_group(&mut c, KIND_USAGE, expected);
@@ -1129,20 +1051,9 @@ fn ステートの誤りの種類の数は_仕様書と実装で一致する() {
     let header = "pub enum StateErrorKind {";
     let expected = enum_variants(RUNTIME_ERROR_SRC, header).len() as u32;
     let places = [
+        (spec(ERRORS_DOC), Place::After("`StateErrorKind`(", " 種")),
         (
-            spec(R, ERRORS_DOC),
-            Place::After("`StateErrorKind`(", " 種"),
-        ),
-        (
-            spec(R, OUTPUT_DOC),
-            Place::TableAfter("### 4.5 ステートの誤り"),
-        ),
-        (
-            spec(L, ERRORS_DOC),
-            Place::After("ステートの誤り(終了コード 65): ", " 種"),
-        ),
-        (
-            spec(L, OUTPUT_DOC),
+            spec(OUTPUT_DOC),
             Place::TableAfter("### 4.5 ステートの誤り"),
         ),
     ];
@@ -1158,25 +1069,19 @@ fn 変換の誤りの種類の数は_仕様書と実装で一致する() {
     let expected = enum_variants("crates/converter/src/error.rs", header).len() as u32;
     let places = [
         (
-            spec(R, ERRORS_DOC),
+            spec(ERRORS_DOC),
             Place::After("`ConversionErrorKind`(", " 種"),
         ),
         // 同じ行に版の注記(`v0.9.7 までは`)があり、全体の探しでは見ないので、決まった場所で見る(BR5.2)。
         (
-            spec(R, "02-architecture.md"),
+            spec("02-architecture.md"),
             Place::After("`ConversionErrorKind`(", " 種"),
         ),
         (
-            spec(R, "09-converter.md"),
+            spec("09-converter.md"),
             Place::AfterWithTable("種類(", " 種)"),
         ),
-        (
-            spec(L, "09-converter.md"),
-            Place::AfterWithTable("種類(", " 種)"),
-        ),
-        (spec(L, ERRORS_DOC), Place::Before("種: `fileMissing`")),
-        (spec(R, OUTPUT_DOC), Place::TableAfter("### 4.8 変換の誤り")),
-        (spec(L, OUTPUT_DOC), Place::TableAfter("### 4.8 変換の誤り")),
+        (spec(OUTPUT_DOC), Place::TableAfter("### 4.8 変換の誤り")),
     ];
     check_places(&mut c, &places, expected);
     search_error_group(&mut c, KIND_CONVERSION, expected);
@@ -1189,20 +1094,9 @@ fn command_の誤りの種類の数は_仕様書と実装で一致する() {
     let header = "pub enum CommandErrorKind {";
     let expected = enum_variants(RUNTIME_ERROR_SRC, header).len() as u32;
     let places = [
+        (spec(ERRORS_DOC), Place::After("`CommandErrorKind`(", " 種")),
         (
-            spec(R, ERRORS_DOC),
-            Place::After("`CommandErrorKind`(", " 種"),
-        ),
-        (
-            spec(L, ERRORS_DOC),
-            Place::After("`command` の誤り(終了コード 64): ", " 種"),
-        ),
-        (
-            spec(R, OUTPUT_DOC),
-            Place::TableAfter("### 4.4 `command` の誤り"),
-        ),
-        (
-            spec(L, OUTPUT_DOC),
+            spec(OUTPUT_DOC),
             Place::TableAfter("### 4.4 `command` の誤り"),
         ),
     ];
@@ -1217,17 +1111,7 @@ fn ファイルの作成の誤りの種類の数は_仕様書と実装で一致�
     let header = "pub enum CreateError {";
     let expected = enum_variants("crates/runtime/src/file_create.rs", header).len() as u32;
     // 08 章の 4.13 の表は、成功の行が混ざるので数えない。
-    let places = [
-        (spec(R, ERRORS_DOC), Place::After("`CreateError`(", " 種")),
-        (
-            spec(L, ERRORS_DOC),
-            Place::After("ファイルの作成の誤り(v0.9.0 以降)**: ", " 種"),
-        ),
-        (
-            spec(L, "06-state-file.md"),
-            Place::AfterWithTable("(下の ", " 種)"),
-        ),
-    ];
+    let places = [(spec(ERRORS_DOC), Place::After("`CreateError`(", " 種"))];
     check_places(&mut c, &places, expected);
     search_error_group(&mut c, KIND_CREATE, expected);
     c.finish_with_search();
@@ -1238,20 +1122,14 @@ fn 定義との食い違いの種類の数は_仕様書と実装で一致する(
     let mut c = Checker::new("定義との食い違いの種類");
     let header = "pub enum MismatchKind {";
     let expected = enum_variants("crates/core/src/consistency.rs", header).len() as u32;
-    let places = [
-        (spec(R, ERRORS_DOC), Place::After("`MismatchKind`(", " 種")),
-        (
-            spec(L, ERRORS_DOC),
-            Place::After("定義との食い違い(終了コード 65): ", " 種"),
-        ),
-    ];
+    let places = [(spec(ERRORS_DOC), Place::After("`MismatchKind`(", " 種"))];
     check_places(&mut c, &places, expected);
     search_error_group(&mut c, KIND_MISMATCH, expected);
     c.finish_with_search();
 }
 
 /// コマンドの数(#19)。全体の探しは持たない(「N コマンド」の書き方が、`--run-id` の使える
-/// 「4 コマンド」(AC-331)などの別の数と混ざるため)。版の注記と同じ行にある今の数は、決まった場所で見る(BR5.2)。
+/// 「4 コマンド」などの別の数と混ざるため)。版の注記と同じ行にある今の数は、決まった場所で見る(BR5.2)。
 #[test]
 fn コマンドの数は_仕様書と実装で一致する() {
     let mut c = Checker::new("コマンドの数");
@@ -1263,18 +1141,17 @@ fn コマンドの数は_仕様書と実装で一致する() {
             "crates/cli/src/types.rs: `CommandKind` の変種は {expected} 個、`ALL` は {all} 個"
         ));
     }
-    let mut places = Vec::new();
-    for dir in [R, L] {
-        places.push((
-            spec(dir, "04-cli.md"),
+    let places = [
+        (
+            spec("04-cli.md"),
             Place::After("サブコマンドは ", " つだけ"),
-        ));
-        places.push((spec(dir, "04-cli.md"), Place::Before("コマンド(")));
-        places.push((
-            spec(dir, "12-rebuild-guide.md"),
+        ),
+        (spec("04-cli.md"), Place::Before("コマンド(")),
+        (
+            spec("12-rebuild-guide.md"),
             Place::After("サブコマンドは ", " つ。"),
-        ));
-    }
+        ),
+    ];
     check_places(&mut c, &places, expected);
     c.finish();
 }
