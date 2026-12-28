@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! 仕様書(`docs/spec/rust/`)に書いた数が、実装と一致すること
+//! 仕様書(`docs/spec/`)に書いた数が、実装と一致すること
 //! (v0.10.3 の FR3.1〜FR3.3、BR3.1〜BR3.5。v0.10.5 の BR4.1 で試行の理由を名前で突き合わせ、
 //! BR5.1〜BR5.3 で誤りの種類とコマンドの数を足した)。
 //!
@@ -25,7 +25,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// 突き合わせる仕様書のディレクトリ(リポジトリからの相対のパス)。
-const SPEC_DIR: &str = "docs/spec/rust";
+const SPEC_DIR: &str = "docs/spec";
 
 /// 全体の探しで、手がかりの語の終わりから数までの文字数の上限。
 /// これより遠い数は、手がかりの語の数ではない(別の話の数)として扱わない。

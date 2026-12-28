@@ -539,14 +539,13 @@ fn u7_nfr1_10_使い方の_watch_の行は_args_messages_readme_で揃う() {
 
 // ---- 仕様書の `--help` の全文(v0.10.5 の BR6.1、BR6.2) ----
 
-/// 仕様書 `docs/spec/rust/08-output-and-i18n.md`(改行は `\n` にそろえる)。
+/// 仕様書 `docs/spec/08-output-and-i18n.md`(改行は `\n` にそろえる)。
 fn spec_output_doc() -> String {
     let path: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
         .join("docs")
         .join("spec")
-        .join("rust")
         .join("08-output-and-i18n.md");
     std::fs::read_to_string(&path)
         .unwrap_or_else(|e| panic!("{} を読める: {e}", path.display()))
@@ -572,7 +571,7 @@ fn 仕様書の_help_の全文は_usage_と一致する() {
         assert_eq!(
             help_block(&text, heading),
             usage,
-            "docs/spec/rust/08-output-and-i18n.md の「{}」({lang})の全文が USAGE と違う",
+            "docs/spec/08-output-and-i18n.md の「{}」({lang})の全文が USAGE と違う",
             heading.trim_end()
         );
     }
