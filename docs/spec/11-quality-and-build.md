@@ -386,7 +386,7 @@ cli の単体テスト(`crates/cli/src/tests/`。`#[cfg(test)]`):
 | 権限 | `contents: read` |
 | 同時実行 | `group: ci-${{ github.workflow }}-${{ github.ref }}`、`cancel-in-progress: true` |
 | 環境変数 | `CARGO_TERM_COLOR: always` |
-| チェックアウト | `actions/checkout@v6` |
+| チェックアウト | `actions/checkout@v7` |
 
 | ジョブ | 目的 | OS | ツールチェーン | コマンド | 失敗の条件 |
 |--------|------|----|----------------|----------|------------|
@@ -410,7 +410,7 @@ cli の単体テスト(`crates/cli/src/tests/`。`#[cfg(test)]`):
 | 目的 | 既知の脆弱性の検査。結果は警告として出し、マージはブロックしない |
 | 起動 | `pull_request`(対象 `main`)、`schedule`(cron `0 3 * * 1` = 毎週月曜 03:00 UTC) |
 | 権限 | `contents: read` |
-| ジョブ `audit`(名前 `cargo audit`) | `ubuntu-24.04`、10 分、**`continue-on-error: true`**。`actions/checkout@v6` → `dtolnay/rust-toolchain@stable` → `taiki-e/install-action@v2`(`tool: cargo-audit`)→ `cargo audit` |
+| ジョブ `audit`(名前 `cargo audit`) | `ubuntu-24.04`、10 分、**`continue-on-error: true`**。`actions/checkout@v7` → `dtolnay/rust-toolchain@stable` → `taiki-e/install-action@v2`(`tool: cargo-audit`)→ `cargo audit` |
 | 失敗の条件 | `cargo audit` が脆弱性を報告すると、ジョブは失敗するが、`continue-on-error` のため、ワークフロー全体は失敗にならない |
 
 ---
@@ -429,7 +429,7 @@ cli の単体テスト(`crates/cli/src/tests/`。`#[cfg(test)]`):
 
 | ジョブ | 依存 | OS | 内容 | 失敗の条件 |
 |--------|------|----|------|------------|
-| `verify-tag` | なし | `ubuntu-24.04`(5 分) | `actions/checkout@v6`(`fetch-depth: 0`)。bash: タグ名 `${GITHUB_REF_NAME}` から `v` を除いて `version`。① `git merge-base --is-ancestor "$GITHUB_SHA" origin/main`(タグのコミットが `main` の祖先)② `crates/cli/Cargo.toml` の最初の `^version` の行の値 `crate` が `version` と等しい。出力: `version`、`prerelease`(`version` に `-` を含めば `true`、含まなければ `false`) | タグが `main` 上にない(`tag is not on main`)、または版の不一致(`tag X != crate version Y`) |
+| `verify-tag` | なし | `ubuntu-24.04`(5 分) | `actions/checkout@v7`(`fetch-depth: 0`)。bash: タグ名 `${GITHUB_REF_NAME}` から `v` を除いて `version`。① `git merge-base --is-ancestor "$GITHUB_SHA" origin/main`(タグのコミットが `main` の祖先)② `crates/cli/Cargo.toml` の最初の `^version` の行の値 `crate` が `version` と等しい。出力: `version`、`prerelease`(`version` に `-` を含めば `true`、含まなければ `false`) | タグが `main` 上にない(`tag is not on main`)、または版の不一致(`tag X != crate version Y`) |
 | `checks` | `verify-tag` | — | `uses: ./.github/workflows/ci.yml`(6.1 節の全ジョブを再利用。マージの関門と同じ検査) | ci の `startup-bench` は `continue-on-error` のため影響しない。それ以外のジョブの失敗で、以降が止まる |
 | `build` | `verify-tag`、`checks` | 表のとおり(30 分、`fail-fast: true`) | 下の表の 4 つの対象。`dtolnay/rust-toolchain@stable`(`targets: <対象>`)。musl は `sudo apt-get update && sudo apt-get install -y musl-tools`。`cargo build --release --locked --bin conductor --target <対象>`(**`conductor` だけ**。テスト補助は含めない)。パッケージ(下記)。展開した動作確認(下記)。`actions/upload-artifact@v7`(名前 = 対象、`if-no-files-found: error`) | ビルド・パッケージ・動作確認・アップロードのどれかの失敗 |
 | `draft-release` | `verify-tag`、`build` | `ubuntu-24.04`(10 分。`permissions: contents: write`) | `actions/download-artifact@v8`(`path: dist`、`merge-multiple: true`)。`cd dist && sha256sum * > SHA256SUMS`。`gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --draft --generate-notes [--prerelease] --notes "<注記>"`(トークンは `github.token`) | `gh` の失敗 |

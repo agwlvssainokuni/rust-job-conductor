@@ -31,7 +31,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: tag must be on main and match the crate version
@@ -66,7 +66,7 @@ jobs:
           - { target: x86_64-apple-darwin, os: macos-latest, ext: tar.gz, bin: conductor }
           - { target: x86_64-pc-windows-msvc, os: windows-2022, ext: zip, bin: conductor.exe }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
