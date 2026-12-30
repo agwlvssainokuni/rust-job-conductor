@@ -1,5 +1,10 @@
 # rust-job-conductor — Rust製のジョブ実行制御ツール
 
+[![CI](https://github.com/agwlvssainokuni/rust-job-conductor/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/agwlvssainokuni/rust-job-conductor/actions/workflows/ci.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/agwlvssainokuni/rust-job-conductor)](https://github.com/agwlvssainokuni/rust-job-conductor/releases/latest)
+[![MSRV](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fagwlvssainokuni%2Frust-job-conductor%2Fmain%2FCargo.toml&query=%24.workspace.package%5B%27rust-version%27%5D&label=MSRV)](#ソースからのビルド)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 `conductor` は、既存のジョブスケジューラ(cron など)から呼び出される、ジョブの流れの制御ツールです。
 定義ファイルに、ジョブと、結果(成功・警告・エラー)ごとの次の動きを書いておくと、`conductor` が、
 ジョブを記述順に実行し、遷移の規則に従ってスキップや終了を行い、実行の状態(ステート)を覚えておきます。
